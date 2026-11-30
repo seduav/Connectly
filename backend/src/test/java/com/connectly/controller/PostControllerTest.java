@@ -68,7 +68,7 @@ class PostControllerTest {
         user.setUsername(username);
         user.setEmail(email);
         user.setPassword("encodedPassword");
-        user.setRole(Role.USER);
+        user.setRole(Role.OPERATOR);
         user.setEnabled(true);
 
         return userRepository.save(user);
@@ -90,7 +90,7 @@ class PostControllerTest {
         return jwt()
                 .jwt(jwt -> jwt.subject(email))
                 .authorities(
-                        new SimpleGrantedAuthority("ROLE_USER")
+                        new SimpleGrantedAuthority("ROLE_OPERATOR")
                 );
     }
 
@@ -267,11 +267,11 @@ class PostControllerTest {
     }
 
     @Test
-    void getAllPosts_shouldRejectUnauthenticatedRequest()
+    void getAllPosts_shouldAllowUnauthenticatedRequest()
             throws Exception {
 
         mockMvc.perform(get("/api/posts"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isOk());
     }
 
     @Test

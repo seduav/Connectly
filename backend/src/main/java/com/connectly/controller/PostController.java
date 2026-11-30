@@ -18,12 +18,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/posts")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('USER', 'ADMIN')")
 public class PostController {
 
     private final PostService postService;
 
+    // Authenticated users can create posts
     @PostMapping
+    @PreAuthorize("hasAnyRole('OPERATOR', 'ADMIN')")
     public ResponseEntity<PostResponse> createPost(
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody PostCreateRequest request
@@ -39,54 +40,58 @@ public class PostController {
                 .body(response);
     }
 
+    // Anyone can view an individual post
     @GetMapping("/{postId}")
     public ResponseEntity<PostResponse> getPostById(
             @PathVariable Long postId
     ) {
 
-        PostResponse response =
-                postService.getPostById(postId);
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(
+                postService.getPostById(postId)
+        );
     }
 
+    // Anyone can view all posts
     @GetMapping
     public ResponseEntity<List<PostResponse>> getAllPosts() {
 
-        List<PostResponse> posts =
-                postService.getAllPosts();
-
-        return ResponseEntity.ok(posts);
+        return ResponseEntity.ok(
+                postService.getAllPosts()
+        );
     }
 
+    // Anyone can view posts belonging to a user
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<PostResponse>> getPostsByUser(
             @PathVariable Long userId
     ) {
 
-        List<PostResponse> posts =
-                postService.getPostsByUser(userId);
-
-        return ResponseEntity.ok(posts);
+        return ResponseEntity.ok(
+                postService.getPostsByUser(userId)
+        );
     }
 
+    // Authenticated users can update posts
     @PutMapping("/{postId}")
+    @PreAuthorize("hasAnyRole('OPERATOR', 'ADMIN')")
     public ResponseEntity<PostResponse> updatePost(
             @PathVariable Long postId,
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody PostUpdateRequest request
     ) {
 
-        PostResponse response = postService.updatePost(
-                postId,
-                jwt.getSubject(),
-                request
+        return ResponseEntity.ok(
+                postService.updatePost(
+                        postId,
+                        jwt.getSubject(),
+                        request
+                )
         );
-
-        return ResponseEntity.ok(response);
     }
 
+    // Authenticated users can delete posts
     @DeleteMapping("/{postId}")
+    @PreAuthorize("hasAnyRole('OPERATOR', 'ADMIN')")
     public ResponseEntity<Void> deletePost(
             @PathVariable Long postId,
             @AuthenticationPrincipal Jwt jwt

@@ -18,12 +18,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/posts/{postId}/comments")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('USER', 'ADMIN')")
 public class CommentController {
 
     private final CommentService commentService;
 
+    // Authenticated users can create comments
     @PostMapping
+    @PreAuthorize("hasAnyRole('OPERATOR', 'ADMIN')")
     public ResponseEntity<CommentResponse> createComment(
             @PathVariable Long postId,
             @AuthenticationPrincipal Jwt jwt,
@@ -41,33 +42,35 @@ public class CommentController {
                 .body(response);
     }
 
+    // Anyone can view comments
     @GetMapping
     public ResponseEntity<List<CommentResponse>> getCommentsByPost(
             @PathVariable Long postId
     ) {
 
-        List<CommentResponse> comments =
-                commentService.getCommentsByPost(postId);
-
-        return ResponseEntity.ok(comments);
+        return ResponseEntity.ok(
+                commentService.getCommentsByPost(postId)
+        );
     }
 
+    // Anyone can view an individual comment
     @GetMapping("/{commentId}")
     public ResponseEntity<CommentResponse> getCommentById(
             @PathVariable Long postId,
             @PathVariable Long commentId
     ) {
 
-        CommentResponse response =
+        return ResponseEntity.ok(
                 commentService.getCommentByIdAndPost(
                         commentId,
                         postId
-                );
-
-        return ResponseEntity.ok(response);
+                )
+        );
     }
 
+    // Authenticated users can update their comments
     @PutMapping("/{commentId}")
+    @PreAuthorize("hasAnyRole('OPERATOR', 'ADMIN')")
     public ResponseEntity<CommentResponse> updateComment(
             @PathVariable Long postId,
             @PathVariable Long commentId,
@@ -75,17 +78,19 @@ public class CommentController {
             @Valid @RequestBody CommentUpdateRequest request
     ) {
 
-        CommentResponse response = commentService.updateComment(
-                postId,
-                commentId,
-                jwt.getSubject(),
-                request
+        return ResponseEntity.ok(
+                commentService.updateComment(
+                        postId,
+                        commentId,
+                        jwt.getSubject(),
+                        request
+                )
         );
-
-        return ResponseEntity.ok(response);
     }
 
+    // Authenticated users can delete comments
     @DeleteMapping("/{commentId}")
+    @PreAuthorize("hasAnyRole('OPERATOR', 'ADMIN')")
     public ResponseEntity<Void> deleteComment(
             @PathVariable Long postId,
             @PathVariable Long commentId,

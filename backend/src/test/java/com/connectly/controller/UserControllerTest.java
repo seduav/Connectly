@@ -49,7 +49,7 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.email")
                         .value("controller@example.com"))
                 .andExpect(jsonPath("$.role")
-                        .value("USER"))
+                        .value("OPERATOR"))
                 .andExpect(jsonPath("$.message")
                         .value("Registration successful"));
     }

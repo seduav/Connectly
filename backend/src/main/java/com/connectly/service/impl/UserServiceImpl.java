@@ -7,6 +7,7 @@ import com.connectly.dto.response.RegistrationResponse;
 import com.connectly.dto.response.UserResponse;
 import com.connectly.dto.response.CurrentUserResponse;
 import com.connectly.dto.response.UserSuggestionResponse;
+import com.connectly.dto.response.PublicProfileResponse;
 import com.connectly.entity.Profile;
 import com.connectly.entity.User;
 import com.connectly.enums.Role;
@@ -61,7 +62,7 @@ public class UserServiceImpl implements UserService {
         user.setPassword(
                 passwordEncoder.encode(request.getPassword())
         );
-        user.setRole(Role.USER);
+        user.setRole(Role.OPERATOR);
         user.setEnabled(true);
 
         Profile profile = new Profile();
@@ -164,6 +165,12 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void updateUserRole(Long userId, Role role) {
 
+        if (role == null || role == Role.READER) {
+            throw new IllegalArgumentException(
+                    "Registered accounts must have OPERATOR or ADMIN role"
+            );
+        }
+
         User user = findUserById(userId);
 
         user.setRole(role);
@@ -233,5 +240,25 @@ public class UserServiceImpl implements UserService {
                 .stream()
                 .map(userMapper::toUserSuggestionResponse)
                 .toList();
+    }
+
+    @Override
+    public PublicProfileResponse getPublicUserProfile(Long userId) {
+
+        User user = findUserById(userId);
+
+        Profile profile = user.getProfile();
+
+        if (profile == null) {
+            throw new UserNotFoundException(
+                    "Profile not found for user ID: " + userId
+            );
+        }
+
+        return new PublicProfileResponse(
+                user.getId(),
+                user.getUsername(),
+                userMapper.toProfileResponse(profile)
+        );
     }
 }

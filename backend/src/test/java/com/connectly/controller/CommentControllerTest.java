@@ -77,7 +77,7 @@ class CommentControllerTest {
         user.setUsername(username);
         user.setEmail(email);
         user.setPassword("encodedPassword");
-        user.setRole(Role.USER);
+        user.setRole(Role.OPERATOR);
         user.setEnabled(true);
 
         return userRepository.save(user);
@@ -114,7 +114,7 @@ class CommentControllerTest {
         return jwt()
                 .jwt(jwt -> jwt.subject(email))
                 .authorities(
-                        new SimpleGrantedAuthority("ROLE_USER")
+                        new SimpleGrantedAuthority("ROLE_OPERATOR")
                 );
     }
 
@@ -337,13 +337,18 @@ class CommentControllerTest {
     }
 
     @Test
-    void getCommentsByPost_shouldRejectUnauthenticatedRequest()
+    void getCommentsByPost_shouldAllowUnauthenticatedRequest()
             throws Exception {
+
+        createComment(author, post, "Public comment");
 
         mockMvc.perform(
                         get("/api/posts/{postId}/comments", post.getId())
                 )
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].content")
+                        .value("Public comment"));
     }
 
     @Test

@@ -63,7 +63,7 @@ class UserMapperTest {
         user.setId(1L);
         user.setUsername("john123");
         user.setEmail("john@example.com");
-        user.setRole(Role.USER);
+        user.setRole(Role.OPERATOR);
         user.setEnabled(true);
 
         Profile profile = new Profile();
@@ -80,7 +80,7 @@ class UserMapperTest {
         assertEquals(1L, response.getId());
         assertEquals("john123", response.getUsername());
         assertEquals("john@example.com", response.getEmail());
-        assertEquals(Role.USER, response.getRole());
+        assertEquals(Role.OPERATOR, response.getRole());
         assertTrue(response.isEnabled());
 
         assertNotNull(response.getProfile());
@@ -108,7 +108,7 @@ class UserMapperTest {
         user.setId(1L);
         user.setUsername("john123");
         user.setEmail("john@example.com");
-        user.setRole(Role.USER);
+        user.setRole(Role.OPERATOR);
         user.setPassword("encodedPassword");
 
         RegistrationResponse response =
@@ -118,7 +118,7 @@ class UserMapperTest {
         assertEquals(1L, response.getId());
         assertEquals("john123", response.getUsername());
         assertEquals("john@example.com", response.getEmail());
-        assertEquals(Role.USER, response.getRole());
+        assertEquals(Role.OPERATOR, response.getRole());
         assertEquals(
                 "Registration successful",
                 response.getMessage()
@@ -141,7 +141,7 @@ class UserMapperTest {
         user.setId(2L);
         user.setUsername("alice");
         user.setEmail("alice@example.com");
-        user.setRole(Role.USER);
+        user.setRole(Role.OPERATOR);
         user.setEnabled(false);
         user.setProfile(null);
 
@@ -151,7 +151,7 @@ class UserMapperTest {
         assertEquals(2L, response.getId());
         assertEquals("alice", response.getUsername());
         assertEquals("alice@example.com", response.getEmail());
-        assertEquals(Role.USER, response.getRole());
+        assertEquals(Role.OPERATOR, response.getRole());
         assertFalse(response.isEnabled());
         assertNull(response.getProfile());
     }
@@ -167,7 +167,7 @@ class UserMapperTest {
         user.setId(1L);
         user.setUsername("john123");
         user.setEmail("john@example.com");
-        user.setRole(Role.USER);
+        user.setRole(Role.OPERATOR);
 
         Profile profile = new Profile();
         profile.setFirstName("John");
@@ -184,7 +184,7 @@ class UserMapperTest {
         assertEquals(1L, response.getId());
         assertEquals("john123", response.getUsername());
         assertEquals("john@example.com", response.getEmail());
-        assertEquals(Role.USER, response.getRole());
+        assertEquals(Role.OPERATOR, response.getRole());
         assertEquals("John", response.getFirstName());
         assertEquals("Smith", response.getLastName());
         assertEquals("Developer", response.getBio());
@@ -201,7 +201,7 @@ class UserMapperTest {
         user.setId(2L);
         user.setUsername("alice");
         user.setEmail("alice@example.com");
-        user.setRole(Role.USER);
+        user.setRole(Role.OPERATOR);
         user.setProfile(null);
 
         var response = userMapper.toCurrentUserResponse(user);

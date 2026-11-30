@@ -55,7 +55,7 @@ class SecurityIntegrationTest {
 
         User user = new User();
         user.setEmail("john@example.com");
-        user.setRole(Role.USER);
+        user.setRole(Role.OPERATOR);
         user.setEnabled(true);
 
         String token = jwtService.generateToken(user);

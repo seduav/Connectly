@@ -7,6 +7,7 @@ import com.connectly.dto.response.RegistrationResponse;
 import com.connectly.dto.response.UserResponse;
 import com.connectly.dto.response.CurrentUserResponse;
 import com.connectly.dto.response.UserSuggestionResponse;
+import com.connectly.dto.response.PublicProfileResponse;
 import com.connectly.enums.Role;
 
 import java.util.List;
@@ -45,5 +46,7 @@ public interface UserService {
             String currentUserEmail,
             int limit
     );
+
+    PublicProfileResponse getPublicUserProfile(Long userId);
 }
 
