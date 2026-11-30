@@ -47,7 +47,7 @@ class AuthenticationServiceImplTest {
         user.setId(1L);
         user.setEmail("john@example.com");
         user.setPassword("encodedPassword");
-        user.setRole(Role.USER);
+        user.setRole(Role.OPERATOR);
         user.setEnabled(true);
 
         when(userRepository.findByEmail("john@example.com"))

@@ -14,25 +14,27 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/posts/{postId}/likes")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('USER', 'ADMIN')")
 public class LikeController {
 
     private final LikeService likeService;
 
+    // Authenticated users can like or unlike posts
     @PostMapping
+    @PreAuthorize("hasAnyRole('OPERATOR', 'ADMIN')")
     public ResponseEntity<LikeResponse> toggleLike(
             @PathVariable Long postId,
             @AuthenticationPrincipal Jwt jwt
     ) {
 
-        LikeResponse response = likeService.toggleLike(
-                postId,
-                jwt.getSubject()
+        return ResponseEntity.ok(
+                likeService.toggleLike(
+                        postId,
+                        jwt.getSubject()
+                )
         );
-
-        return ResponseEntity.ok(response);
     }
 
+    // Anyone can view the number of likes
     @GetMapping("/count")
     public ResponseEntity<Map<String, Long>> getLikesCount(
             @PathVariable Long postId
@@ -41,11 +43,16 @@ public class LikeController {
         long count = likeService.getLikesCount(postId);
 
         return ResponseEntity.ok(
-                Map.of("postId", postId, "likesCount", count)
+                Map.of(
+                        "postId", postId,
+                        "likesCount", count
+                )
         );
     }
 
+    // Only authenticated users can check their own like status
     @GetMapping("/me")
+    @PreAuthorize("hasAnyRole('OPERATOR', 'ADMIN')")
     public ResponseEntity<Map<String, Boolean>> hasUserLikedPost(
             @PathVariable Long postId,
             @AuthenticationPrincipal Jwt jwt

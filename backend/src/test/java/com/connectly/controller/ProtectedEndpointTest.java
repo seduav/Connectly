@@ -51,7 +51,7 @@ class ProtectedEndpointTest {
         createTestUser(
                 "protecteduser",
                 TEST_EMAIL,
-                Role.USER
+                Role.OPERATOR
         );
     }
 
@@ -103,7 +103,7 @@ class ProtectedEndpointTest {
     }
 
     private String generateValidToken() {
-        return generateValidToken(TEST_EMAIL, Role.USER);
+        return generateValidToken(TEST_EMAIL, Role.OPERATOR);
     }
 
     private String generateValidToken(
@@ -232,7 +232,7 @@ class ProtectedEndpointTest {
 
         String expiredToken = generateToken(
                 TEST_EMAIL,
-                Role.USER,
+                Role.OPERATOR,
                 now.minusSeconds(1200),
                 now.minusSeconds(300),
                 ISSUER
@@ -254,7 +254,7 @@ class ProtectedEndpointTest {
 
         String token = generateToken(
                 TEST_EMAIL,
-                Role.USER,
+                Role.OPERATOR,
                 now,
                 now.plusSeconds(900),
                 "https://incorrect-issuer.example"

@@ -1,19 +1,22 @@
 export const ROUTES = {
-    HOME: '/',
+    // Public routes
+    PUBLIC_HOME: '/',
     LOGIN: '/login',
     REGISTER: '/register',
 
-    EXPLORE: '/explore',
-    NOTIFICATIONS: '/notifications',
-    MESSAGES: '/messages',
+    // Authenticated routes
+    HOME: '/home',
+    EXPLORE: '/home/explore',
+    NOTIFICATIONS: '/home/notifications',
+    MESSAGES: '/home/messages',
 
-    PROFILE: '/profile',
-    SETTINGS: '/settings',
+    PROFILE: '/home/profile',
+    SETTINGS: '/home/settings',
 
-    ABOUT: '/about',
-    HELP: '/help',
-    PRIVACY: '/privacy',
-    TERMS: '/terms',
+    ABOUT: '/home/about',
+    HELP: '/home/help',
+    PRIVACY: '/home/privacy',
+    TERMS: '/home/terms',
 };
 
 export const getProfileRoute = (username) => {

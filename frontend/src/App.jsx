@@ -11,6 +11,7 @@ import ProtectedRoute from './routes/ProtectedRoute';
 
 import Login from './pages/Login';
 import Register from './pages/Register';
+import PublicHome from './pages/PublicHome';
 import Dashboard from './pages/Dashboard';
 import Explore from './pages/Explore';
 import Notifications from './pages/Notifications';
@@ -20,6 +21,8 @@ import Settings from './pages/Settings';
 import Info from './pages/Info';
 
 import DashboardLayout from './components/layout/DashboardLayout';
+
+import { ROUTES } from './constants/routeConstants';
 
 import './App.css';
 
@@ -38,11 +41,22 @@ function App() {
     return (
         <ThemeProvider>
             <Routes>
+                {/* Public homepage */}
+                <Route
+                    path="/"
+                    element={
+                        isAuthenticated
+                            ? <Navigate to={ROUTES.HOME} replace />
+                            : <PublicHome />
+                    }
+                />
+
+                {/* Authentication */}
                 <Route
                     path="/login"
                     element={
                         isAuthenticated
-                            ? <Navigate to="/" replace />
+                            ? <Navigate to={ROUTES.HOME} replace />
                             : <Login />
                     }
                 />
@@ -51,13 +65,17 @@ function App() {
                     path="/register"
                     element={
                         isAuthenticated
-                            ? <Navigate to="/" replace />
+                            ? <Navigate to={ROUTES.HOME} replace />
                             : <Register />
                     }
                 />
 
+                {/* Protected application */}
                 <Route element={<ProtectedRoute />}>
-                    <Route element={<DashboardLayout />}>
+                    <Route
+                        path="/home"
+                        element={<DashboardLayout />}
+                    >
                         <Route
                             index
                             element={<Dashboard />}
@@ -115,6 +133,7 @@ function App() {
                     </Route>
                 </Route>
 
+                {/* Unknown routes */}
                 <Route
                     path="*"
                     element={<Navigate to="/" replace />}

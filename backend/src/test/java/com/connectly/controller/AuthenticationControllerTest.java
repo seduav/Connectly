@@ -37,7 +37,7 @@ class AuthenticationControllerTest {
         user.setUsername("loginuser");
         user.setEmail("login@example.com");
         user.setPassword(passwordEncoder.encode("Password123"));
-        user.setRole(Role.USER);
+        user.setRole(Role.OPERATOR);
         user.setEnabled(true);
 
         userRepository.save(user);
@@ -122,7 +122,7 @@ class AuthenticationControllerTest {
         user.setPassword(
                 passwordEncoder.encode("Password123")
         );
-        user.setRole(Role.USER);
+        user.setRole(Role.OPERATOR);
         user.setEnabled(false);
 
         userRepository.save(user);

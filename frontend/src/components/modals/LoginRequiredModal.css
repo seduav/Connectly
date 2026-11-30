@@ -1,0 +1,149 @@
+/* =========================================
+   LOGIN REQUIRED MODAL
+========================================= */
+
+.login-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(30, 20, 40, .55);
+    backdrop-filter: blur(6px);
+    animation: modal-fade-in .2s ease;
+}
+
+.login-modal {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    box-sizing: border-box;
+    padding: 38px 32px 30px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 20px 70px rgba(20,10,30,.25);
+    text-align: center;
+    animation: modal-slide-in .25s ease;
+}
+
+.login-modal-close {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border: none;
+    border-radius: 50%;
+    background: var(--surface-secondary);
+    color: var(--text-secondary);
+    font-size: 23px;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.login-modal-close:hover {
+    background: var(--lavender);
+    color: var(--primary);
+}
+
+.login-modal-icon {
+    width: 65px;
+    height: 65px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 22px;
+    border-radius: 20px;
+    background: linear-gradient(135deg,#eee0fc,#f9dfed);
+    color: #9867d5;
+    font-size: 32px;
+}
+
+.login-modal h2 {
+    margin: 0 0 13px;
+    color: var(--text);
+    font-family: 'Nunito',sans-serif;
+    font-size: 23px;
+    font-weight: 900;
+}
+
+.login-modal > p {
+    margin: 0 auto;
+    max-width: 330px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.9;
+}
+
+.login-modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    margin-top: 27px;
+}
+
+.login-modal-actions a {
+    width: 100%;
+    min-height: 45px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+    transition: .2s;
+}
+
+.modal-login-button {
+    background: linear-gradient(135deg,#a57ade,#d99bc5);
+    color: white;
+}
+
+.modal-login-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(152,103,213,.2);
+}
+
+.modal-register-button {
+    border: 1px solid var(--border);
+    background: var(--surface-secondary);
+    color: var(--primary);
+}
+
+.modal-register-button:hover {
+    border-color: var(--primary);
+    background: var(--lavender);
+}
+
+.modal-cancel {
+    margin-top: 20px;
+    padding: 8px 15px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.modal-cancel:hover {
+    color: var(--primary);
+}
+
+@media(max-width:600px) {
+    .login-modal {
+        padding: 35px 23px 25px;
+        border-radius: 20px;
+    }
+
+    .login-modal h2 {
+        font-size: 21px;
+    }
+}

@@ -3,9 +3,9 @@ package com.connectly.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -58,17 +58,12 @@ public class SecurityConfig {
         ));
 
         configuration.setAllowedMethods(List.of(
-                "GET",
-                "POST",
-                "PUT",
-                "PATCH",
-                "DELETE",
-                "OPTIONS"
+                "GET", "POST", "PUT", "PATCH",
+                "DELETE", "OPTIONS"
         ));
 
         configuration.setAllowedHeaders(List.of(
-                "Authorization",
-                "Content-Type"
+                "Authorization", "Content-Type"
         ));
 
         configuration.setAllowCredentials(true);
@@ -80,6 +75,7 @@ public class SecurityConfig {
 
         return source;
     }
+
 
     @Bean
     public SecurityFilterChain securityFilterChain(
@@ -99,17 +95,62 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
 
-                        // Allow browser CORS preflight requests
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**")
+                        .permitAll()
 
-                        // Public endpoints
+                        // Public authentication
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/users/register",
                                 "/api/auth/login"
                         ).permitAll()
 
-                        // All remaining endpoints require authentication
+                        // Public health checks
+                        .requestMatchers(
+                                "/actuator/health",
+                                "/actuator/health/**"
+                        ).permitAll()
+
+                        // Admin endpoints
+                        .requestMatchers("/api/admin/**")
+                        .hasRole("ADMIN")
+
+                        // Personal account endpoints
+                        .requestMatchers(
+                                "/api/users/me",
+                                "/api/users/me/**",
+                                "/api/users/suggestions"
+                        ).hasAnyRole("OPERATOR", "ADMIN")
+
+                        // Public profiles
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/users/*/profile",
+                                "/api/users/*/public-profile"
+                        ).permitAll()
+
+                        // Public posts
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/posts",
+                                "/api/posts/*",
+                                "/api/posts/user/*"
+                        ).permitAll()
+
+                        // Public comments
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/posts/*/comments",
+                                "/api/posts/*/comments/*"
+                        ).permitAll()
+
+                        // Public likes count
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/posts/*/likes/count"
+                        ).permitAll()
+
+                        // All other endpoints require authentication
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 ->
@@ -123,4 +164,3 @@ public class SecurityConfig {
         return http.build();
     }
 }
-

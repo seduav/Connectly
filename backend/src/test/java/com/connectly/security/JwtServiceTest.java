@@ -49,7 +49,7 @@ class JwtServiceTest {
         User user = new User();
         user.setId(1L);
         user.setEmail("john@example.com");
-        user.setRole(Role.USER);
+        user.setRole(Role.OPERATOR);
 
         String token = jwtService.generateToken(user);
 
@@ -59,7 +59,7 @@ class JwtServiceTest {
         Jwt decodedToken = jwtDecoder.decode(token);
 
         assertEquals("john@example.com", decodedToken.getSubject());
-        assertEquals("USER", decodedToken.getClaimAsString("role"));
+        assertEquals("OPERATOR", decodedToken.getClaimAsString("role"));
         assertNotNull(decodedToken.getIssuer());
         assertEquals("https://connectly.example", decodedToken.getIssuer().toString());
     }
@@ -69,7 +69,7 @@ class JwtServiceTest {
 
         User user = new User();
         user.setEmail("john@example.com");
-        user.setRole(Role.USER);
+        user.setRole(Role.OPERATOR);
 
         String token = jwtService.generateToken(user);
 

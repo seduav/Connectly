@@ -51,7 +51,7 @@ class UserServiceImplTest {
                         1L,
                         "john123",
                         "john@example.com",
-                        Role.USER,
+                        Role.OPERATOR,
                         "Registration successful"
                 );
 
@@ -81,7 +81,7 @@ class UserServiceImplTest {
         assertEquals(1L, actualResponse.getId());
         assertEquals("john123", actualResponse.getUsername());
         assertEquals("john@example.com", actualResponse.getEmail());
-        assertEquals(Role.USER, actualResponse.getRole());
+        assertEquals(Role.OPERATOR, actualResponse.getRole());
 
         ArgumentCaptor<User> userCaptor =
                 ArgumentCaptor.forClass(User.class);
@@ -93,7 +93,7 @@ class UserServiceImplTest {
         assertEquals("john123", savedUser.getUsername());
         assertEquals("john@example.com", savedUser.getEmail());
         assertEquals("encodedPassword", savedUser.getPassword());
-        assertEquals(Role.USER, savedUser.getRole());
+        assertEquals(Role.OPERATOR, savedUser.getRole());
         assertTrue(savedUser.isEnabled());
 
         assertNotNull(savedUser.getProfile());

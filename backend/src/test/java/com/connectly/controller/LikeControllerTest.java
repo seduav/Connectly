@@ -72,7 +72,7 @@ class LikeControllerTest {
         user.setUsername(username);
         user.setEmail(email);
         user.setPassword("encodedPassword");
-        user.setRole(Role.USER);
+        user.setRole(Role.OPERATOR);
         user.setEnabled(true);
 
         return userRepository.save(user);
@@ -93,7 +93,7 @@ class LikeControllerTest {
         return jwt()
                 .jwt(jwt -> jwt.subject(email))
                 .authorities(
-                        new SimpleGrantedAuthority("ROLE_USER")
+                        new SimpleGrantedAuthority("ROLE_OPERATOR")
                 );
     }
 
@@ -283,17 +283,21 @@ class LikeControllerTest {
     }
 
     @Test
-    void getLikesCount_shouldRejectUnauthenticatedRequest()
+    void getLikesCount_shouldAllowUnauthenticatedRequest()
             throws Exception {
 
         Post post = createPost(
                 author,
-                "Another protected post"
+                "Public post"
         );
 
         mockMvc.perform(
                         get("/api/posts/{postId}/likes/count", post.getId())
                 )
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.postId")
+                        .value(post.getId()))
+                .andExpect(jsonPath("$.likesCount")
+                        .value(0));
     }
 }

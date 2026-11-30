@@ -51,7 +51,7 @@ class AdminControllerTest {
         user.setUsername("adminTestUser");
         user.setEmail("admintest@example.com");
         user.setPassword("encodedPassword");
-        user.setRole(Role.USER);
+        user.setRole(Role.OPERATOR);
         user.setEnabled(true);
 
         return userRepository.saveAndFlush(user).getId();
@@ -82,7 +82,7 @@ class AdminControllerTest {
     }
 
     private String userToken() {
-        return generateToken(Role.USER);
+        return generateToken(Role.OPERATOR);
     }
 
     @Test
