@@ -19,7 +19,6 @@ repositories {
 	mavenCentral()
 }
 
-
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
@@ -44,6 +43,7 @@ dependencies {
 
 	runtimeOnly 'org.postgresql:postgresql'
 
+	// Testing
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
@@ -54,22 +54,27 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
 
 	testCompileOnly 'org.projectlombok:lombok'
+
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
 	testAnnotationProcessor 'org.projectlombok:lombok'
 	testAnnotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
 }
 
-
-tasks.named('test') {
-	useJUnitPlatform()
-	finalizedBy tasks.named('jacocoTestReport')
-}
-
+// JaCoCo configuration
 jacoco {
 	toolVersion = '0.8.14'
 }
 
+// Unit tests
+tasks.named('test') {
+	useJUnitPlatform()
+}
+
+// JaCoCo report
 tasks.named('jacocoTestReport') {
+	dependsOn tasks.named('test')
+
 	reports {
 		xml.required = true
 		html.required = true
@@ -77,7 +82,10 @@ tasks.named('jacocoTestReport') {
 	}
 }
 
+// Coverage verification
 tasks.named('jacocoTestCoverageVerification') {
+	dependsOn tasks.named('test')
+
 	violationRules {
 		rule {
 			element = 'BUNDLE'
@@ -97,11 +105,12 @@ tasks.named('jacocoTestCoverageVerification') {
 	}
 }
 
-
+// Standard Gradle verification lifecycle
 tasks.named('check') {
 	dependsOn tasks.named('jacocoTestCoverageVerification')
 }
 
+// SonarQube configuration
 sonar {
 	properties {
 		property 'sonar.projectKey', 'connectly'
@@ -113,4 +122,9 @@ sonar {
 						'reports/jacoco/test/jacocoTestReport.xml'
 				).get().asFile.absolutePath
 	}
+}
+
+// Generate coverage report before SonarQube analysis
+tasks.named('sonar') {
+	dependsOn tasks.named('jacocoTestReport')
 }
