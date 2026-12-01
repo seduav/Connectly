@@ -42,39 +42,47 @@ pipeline {
     options {
         timestamps()
         disableConcurrentBuilds()
-        buildDiscarder(logRotator(
-            numToKeepStr: '10'
-        ))
+
+        buildDiscarder(
+            logRotator(numToKeepStr: '10')
+        )
     }
 
     stages {
 
+        // Checkout
         stage('Checkout') {
             steps {
                 checkout scm
+
                 echo 'Connectly source code checked out.'
             }
         }
 
+        // GitHub notification
         stage('Notify GitHub - Build Started') {
             steps {
                 script {
                     setGitHubCommitStatus(
-                        'Jenkins pipeline is running.',
+                        'Connectly CI pipeline is running.',
                         'PENDING'
                     )
                 }
             }
         }
 
+        // Environment verification
         stage('Verify Environment') {
             steps {
                 bat 'java -version'
                 bat 'git --version'
+                bat 'node --version'
+                bat 'npm --version'
             }
         }
 
-        stage('Build and Test') {
+        // Backend build and tests
+        stage('Backend Build and Test') {
             steps {
                 withCredentials([
                     string(
@@ -106,10 +114,11 @@ pipeline {
             }
         }
 
+        // JaCoCo coverage
         stage('JaCoCo Coverage Verification') {
             steps {
                 dir('backend') {
-                    bat 'gradlew.bat jacocoTestCoverageVerification'
+                    bat 'gradlew.bat jacocoTestReport jacocoTestCoverageVerification'
                 }
             }
 
@@ -123,16 +132,25 @@ pipeline {
             }
         }
 
+        // SonarQube analysis
         stage('SonarQube Analysis') {
             steps {
-                withSonarQubeEnv('ConnectlySonarQube') {
-                    dir('backend') {
-                        bat 'gradlew.bat sonar --stacktrace --info -Dsonar.scanner.skipJreProvisioning=true -Dsonar.token=%SONAR_AUTH_TOKEN%'
+                withCredentials([
+                    string(
+                        credentialsId: 'connectly-sonarqube-token',
+                        variable: 'SONAR_AUTH_TOKEN'
+                    )
+                ]) {
+                    withSonarQubeEnv('ConnectlySonarQube') {
+                        dir('backend') {
+                            bat 'gradlew.bat sonar -Dsonar.token=%SONAR_AUTH_TOKEN%'
+                        }
                     }
                 }
             }
         }
 
+        // SonarQube Quality Gate
         stage('SonarQube Quality Gate') {
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
@@ -148,26 +166,38 @@ pipeline {
                 }
             }
         }
+
+        // Frontend validation
+        stage('Frontend Validation') {
+            steps {
+                dir('frontend') {
+                    bat 'npm ci'
+                    bat 'npm run lint'
+                    bat 'npm run build'
+                }
+            }
+        }
     }
 
     post {
+
         success {
             echo 'Connectly CI pipeline completed successfully.'
 
             script {
                 setGitHubCommitStatus(
-                    'Build, tests, coverage and SonarQube quality gate passed.',
+                    'Backend tests, JaCoCo, SonarQube and frontend validation passed.',
                     'SUCCESS'
                 )
             }
         }
 
         failure {
-            echo 'Connectly CI pipeline failed. Check the stage logs.'
+            echo 'Connectly CI pipeline failed. Check Jenkins logs.'
 
             script {
                 setGitHubCommitStatus(
-                    'Build or quality checks failed. Check Jenkins logs.',
+                    'Connectly CI pipeline failed. Check Jenkins logs.',
                     'FAILURE'
                 )
             }
@@ -178,7 +208,7 @@ pipeline {
 
             script {
                 setGitHubCommitStatus(
-                    'Jenkins pipeline was aborted.',
+                    'Connectly CI pipeline was aborted.',
                     'ERROR'
                 )
             }
@@ -189,4 +219,3 @@ pipeline {
         }
     }
 }
-

@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: connectly-frontend
+  namespace: connectly
+  labels:
+    app: connectly-frontend
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: connectly-frontend
+
+  template:
+    metadata:
+      labels:
+        app: connectly-frontend
+
+    spec:
+      containers:
+        - name: connectly-frontend
+
+          image: connectly-frontend:latest
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3

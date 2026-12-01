@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: connectly-config
+  namespace: connectly
+
+data:
+  # PostgreSQL configuration
+  DB_NAME: "connectly_db"
+
+  SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/connectly_db"
+
+  # Hibernate configuration
+  SPRING_JPA_HIBERNATE_DDL_AUTO: "update"
+  SPRING_JPA_SHOW_SQL: "false"
+
+  # Application configuration
+  SERVER_PORT: "8080"
+
+  # Actuator configuration
+  MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: "health,info"
+  MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+  MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: "never"
