@@ -17,6 +17,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -44,6 +45,12 @@ class PostControllerTest {
     private static final String ANOTHER_USER_EMAIL =
             "anotheruser@example.com";
 
+    private static final String CREATE_POST_REQUEST =
+            "testdata/posts/create-post.json";
+
+    private static final String UPDATE_POST_REQUEST =
+            "testdata/posts/update-post.json";
+
     @BeforeEach
     void setUp() {
 
@@ -52,23 +59,29 @@ class PostControllerTest {
 
         author = createUser(
                 "postauthor",
-                AUTHOR_EMAIL
+                AUTHOR_EMAIL,
+                Role.OPERATOR
         );
 
         anotherUser = createUser(
                 "anotheruser",
-                ANOTHER_USER_EMAIL
+                ANOTHER_USER_EMAIL,
+                Role.OPERATOR
         );
     }
 
-    private User createUser(String username, String email) {
+    private User createUser(
+            String username,
+            String email,
+            Role role
+    ) {
 
         User user = new User();
 
         user.setUsername(username);
         user.setEmail(email);
         user.setPassword("encodedPassword");
-        user.setRole(Role.OPERATOR);
+        user.setRole(role);
         user.setEnabled(true);
 
         return userRepository.save(user);
@@ -85,20 +98,42 @@ class PostControllerTest {
     }
 
     private org.springframework.test.web.servlet.request
-            .RequestPostProcessor authenticatedAs(String email) {
+            .RequestPostProcessor authenticatedAs(
+            String email,
+            Role role
+    ) {
 
         return jwt()
                 .jwt(jwt -> jwt.subject(email))
                 .authorities(
-                        new SimpleGrantedAuthority("ROLE_OPERATOR")
+                        new SimpleGrantedAuthority(
+                                "ROLE_" + role.name()
+                        )
                 );
     }
+
+    private org.springframework.test.web.servlet.request
+            .RequestPostProcessor authenticatedAs(String email) {
+
+        return authenticatedAs(email, Role.OPERATOR);
+    }
+
+    private String createContentRequest(String content) {
+
+        return """
+                {
+                    "content": "%s"
+                }
+                """.formatted(content);
+    }
+
+    // CREATE POST
 
     @Test
     void createPost_shouldReturnCreated() throws Exception {
 
         String request = TestJsonLoader.load(
-                "testdata/posts/create-post.json"
+                CREATE_POST_REQUEST
         );
 
         mockMvc.perform(post("/api/posts")
@@ -118,6 +153,113 @@ class PostControllerTest {
     }
 
     @Test
+    void createPost_shouldTrimContent() throws Exception {
+
+        String request = createContentRequest(
+                "  Trimmed post content  "
+        );
+
+        mockMvc.perform(post("/api/posts")
+                        .with(authenticatedAs(AUTHOR_EMAIL))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.content")
+                        .value("Trimmed post content"));
+    }
+
+    @Test
+    void createPost_shouldReturnBadRequestWhenContentIsBlank()
+            throws Exception {
+
+        String request = createContentRequest("   ");
+
+        mockMvc.perform(post("/api/posts")
+                        .with(authenticatedAs(AUTHOR_EMAIL))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void createPost_shouldReturnBadRequestWhenContentIsNull()
+            throws Exception {
+
+        String request = """
+                {
+                    "content": null
+                }
+                """;
+
+        mockMvc.perform(post("/api/posts")
+                        .with(authenticatedAs(AUTHOR_EMAIL))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void createPost_shouldReturnBadRequestWhenContentExceedsMaximumLength()
+            throws Exception {
+
+        String content = "a".repeat(5001);
+
+        mockMvc.perform(post("/api/posts")
+                        .with(authenticatedAs(AUTHOR_EMAIL))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createContentRequest(content)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void createPost_shouldAcceptContentAtMaximumLength()
+            throws Exception {
+
+        String content = "a".repeat(5000);
+
+        mockMvc.perform(post("/api/posts")
+                        .with(authenticatedAs(AUTHOR_EMAIL))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createContentRequest(content)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.content").value(content));
+    }
+
+    @Test
+    void createPost_shouldRejectUnauthenticatedRequest()
+            throws Exception {
+
+        String request = TestJsonLoader.load(
+                CREATE_POST_REQUEST
+        );
+
+        mockMvc.perform(post("/api/posts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void createPost_shouldRejectReaderRole()
+            throws Exception {
+
+        String request = TestJsonLoader.load(
+                CREATE_POST_REQUEST
+        );
+
+        mockMvc.perform(post("/api/posts")
+                        .with(authenticatedAs(
+                                AUTHOR_EMAIL,
+                                Role.READER
+                        ))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isForbidden());
+    }
+
+    // GET POST BY ID
+
+    @Test
     void getPostById_shouldReturnPost() throws Exception {
 
         Post post = createPost(
@@ -125,8 +267,7 @@ class PostControllerTest {
                 "Post to retrieve"
         );
 
-        mockMvc.perform(get("/api/posts/{postId}", post.getId())
-                        .with(authenticatedAs(AUTHOR_EMAIL)))
+        mockMvc.perform(get("/api/posts/{postId}", post.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id")
                         .value(post.getId()))
@@ -137,16 +278,52 @@ class PostControllerTest {
     }
 
     @Test
+    void getPostById_shouldAllowUnauthenticatedRequest()
+            throws Exception {
+
+        Post post = createPost(
+                author,
+                "Public post"
+        );
+
+        mockMvc.perform(get("/api/posts/{postId}", post.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content")
+                        .value("Public post"));
+    }
+
+    @Test
+    void getPostById_shouldReturnNotFoundWhenPostDoesNotExist()
+            throws Exception {
+
+        mockMvc.perform(get("/api/posts/{postId}", 999999L))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    // GET ALL POSTS
+
+    @Test
     void getAllPosts_shouldReturnPosts() throws Exception {
 
         createPost(author, "First post");
         createPost(anotherUser, "Second post");
 
-        mockMvc.perform(get("/api/posts")
-                        .with(authenticatedAs(AUTHOR_EMAIL)))
+        mockMvc.perform(get("/api/posts"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
     }
+
+    @Test
+    void getAllPosts_shouldReturnEmptyListWhenNoPostsExist()
+            throws Exception {
+
+        mockMvc.perform(get("/api/posts"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[]"));
+    }
+
+    // GET POSTS BY USER
 
     @Test
     void getPostsByUser_shouldReturnUserPosts() throws Exception {
@@ -157,11 +334,36 @@ class PostControllerTest {
 
         mockMvc.perform(
                         get("/api/posts/user/{userId}", author.getId())
-                                .with(authenticatedAs(AUTHOR_EMAIL))
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
     }
+
+    @Test
+    void getPostsByUser_shouldAllowUnauthenticatedRequest()
+            throws Exception {
+
+        createPost(author, "Public user post");
+
+        mockMvc.perform(
+                        get("/api/posts/user/{userId}", author.getId())
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void getPostsByUser_shouldReturnEmptyListWhenUserHasNoPosts()
+            throws Exception {
+
+        mockMvc.perform(
+                        get("/api/posts/user/{userId}", author.getId())
+                )
+                .andExpect(status().isOk())
+                .andExpect(content().json("[]"));
+    }
+
+    // UPDATE POST
 
     @Test
     void updatePost_shouldReturnUpdatedPost() throws Exception {
@@ -172,7 +374,7 @@ class PostControllerTest {
         );
 
         String request = TestJsonLoader.load(
-                "testdata/posts/update-post.json"
+                UPDATE_POST_REQUEST
         );
 
         mockMvc.perform(put("/api/posts/{postId}", post.getId())
@@ -187,47 +389,102 @@ class PostControllerTest {
     }
 
     @Test
-    void deletePost_shouldReturnNoContent() throws Exception {
+    void updatePost_shouldTrimContent() throws Exception {
 
         Post post = createPost(
                 author,
-                "Post to delete"
+                "Original content"
         );
 
-        mockMvc.perform(delete("/api/posts/{postId}", post.getId())
-                        .with(authenticatedAs(AUTHOR_EMAIL)))
-                .andExpect(status().isNoContent());
-
-        org.junit.jupiter.api.Assertions.assertFalse(
-                postRepository.existsById(post.getId())
+        String request = createContentRequest(
+                "  Updated trimmed content  "
         );
-    }
 
-    @Test
-    void createPost_shouldReturnBadRequestWhenContentIsInvalid()
-            throws Exception {
-
-        String request = """
-                {
-                    "content": "   "
-                }
-                """;
-
-        mockMvc.perform(post("/api/posts")
+        mockMvc.perform(put("/api/posts/{postId}", post.getId())
                         .with(authenticatedAs(AUTHOR_EMAIL))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content")
+                        .value("Updated trimmed content"));
+    }
+
+    @Test
+    void updatePost_shouldReturnBadRequestWhenContentIsBlank()
+            throws Exception {
+
+        Post post = createPost(author, "Original content");
+
+        mockMvc.perform(put("/api/posts/{postId}", post.getId())
+                        .with(authenticatedAs(AUTHOR_EMAIL))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createContentRequest("   ")))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void getPostById_shouldReturnNotFoundWhenPostDoesNotExist()
+    void updatePost_shouldReturnBadRequestWhenContentExceedsMaximumLength()
             throws Exception {
 
-        mockMvc.perform(get("/api/posts/{postId}", 999999L)
-                        .with(authenticatedAs(AUTHOR_EMAIL)))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.status").value(404));
+        Post post = createPost(author, "Original content");
+
+        String content = "a".repeat(5001);
+
+        mockMvc.perform(put("/api/posts/{postId}", post.getId())
+                        .with(authenticatedAs(AUTHOR_EMAIL))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createContentRequest(content)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updatePost_shouldAcceptContentAtMaximumLength()
+            throws Exception {
+
+        Post post = createPost(author, "Original content");
+
+        String content = "a".repeat(5000);
+
+        mockMvc.perform(put("/api/posts/{postId}", post.getId())
+                        .with(authenticatedAs(AUTHOR_EMAIL))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createContentRequest(content)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").value(content));
+    }
+
+    @Test
+    void updatePost_shouldRejectUnauthenticatedRequest()
+            throws Exception {
+
+        Post post = createPost(author, "Original content");
+
+        String request = TestJsonLoader.load(
+                UPDATE_POST_REQUEST
+        );
+
+        mockMvc.perform(put("/api/posts/{postId}", post.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void updatePost_shouldRejectReaderRole()
+            throws Exception {
+
+        Post post = createPost(author, "Original content");
+
+        mockMvc.perform(put("/api/posts/{postId}", post.getId())
+                        .with(authenticatedAs(
+                                AUTHOR_EMAIL,
+                                Role.READER
+                        ))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(TestJsonLoader.load(
+                                UPDATE_POST_REQUEST
+                        )))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -240,7 +497,7 @@ class PostControllerTest {
         );
 
         String request = TestJsonLoader.load(
-                "testdata/posts/update-post.json"
+                UPDATE_POST_REQUEST
         );
 
         mockMvc.perform(put("/api/posts/{postId}", post.getId())
@@ -249,6 +506,70 @@ class PostControllerTest {
                         .content(request))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void updatePost_shouldNotAllowAdminToModifyAnotherUsersPost()
+            throws Exception {
+
+        Post post = createPost(
+                anotherUser,
+                "Another user's post"
+        );
+
+        mockMvc.perform(put("/api/posts/{postId}", post.getId())
+                        .with(authenticatedAs(
+                                AUTHOR_EMAIL,
+                                Role.ADMIN
+                        ))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(TestJsonLoader.load(
+                                UPDATE_POST_REQUEST
+                        )))
+                .andExpect(status().isNotFound());
+    }
+
+    // DELETE POST
+
+    @Test
+    void deletePost_shouldReturnNoContent() throws Exception {
+
+        Post post = createPost(
+                author,
+                "Post to delete"
+        );
+
+        mockMvc.perform(delete("/api/posts/{postId}", post.getId())
+                        .with(authenticatedAs(AUTHOR_EMAIL)))
+                .andExpect(status().isNoContent());
+
+        assertFalse(
+                postRepository.existsById(post.getId())
+        );
+    }
+
+    @Test
+    void deletePost_shouldRejectUnauthenticatedRequest()
+            throws Exception {
+
+        Post post = createPost(author, "Post to delete");
+
+        mockMvc.perform(delete("/api/posts/{postId}", post.getId()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void deletePost_shouldRejectReaderRole()
+            throws Exception {
+
+        Post post = createPost(author, "Post to delete");
+
+        mockMvc.perform(delete("/api/posts/{postId}", post.getId())
+                        .with(authenticatedAs(
+                                AUTHOR_EMAIL,
+                                Role.READER
+                        )))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -267,24 +588,19 @@ class PostControllerTest {
     }
 
     @Test
-    void getAllPosts_shouldAllowUnauthenticatedRequest()
+    void deletePost_shouldNotAllowAdminToDeleteAnotherUsersPost()
             throws Exception {
 
-        mockMvc.perform(get("/api/posts"))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    void createPost_shouldRejectUnauthenticatedRequest()
-            throws Exception {
-
-        String request = TestJsonLoader.load(
-                "testdata/posts/create-post.json"
+        Post post = createPost(
+                anotherUser,
+                "Another user's post"
         );
 
-        mockMvc.perform(post("/api/posts")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(request))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/posts/{postId}", post.getId())
+                        .with(authenticatedAs(
+                                AUTHOR_EMAIL,
+                                Role.ADMIN
+                        )))
+                .andExpect(status().isNotFound());
     }
 }

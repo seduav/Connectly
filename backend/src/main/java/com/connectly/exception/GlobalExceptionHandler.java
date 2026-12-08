@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -28,6 +29,7 @@ public class GlobalExceptionHandler {
     ) {
         return buildErrorResponse(
                 HttpStatus.CONFLICT,
+                "DUPLICATE_EMAIL",
                 exception.getMessage(),
                 request.getRequestURI(),
                 null
@@ -41,6 +43,7 @@ public class GlobalExceptionHandler {
     ) {
         return buildErrorResponse(
                 HttpStatus.CONFLICT,
+                "DUPLICATE_USERNAME",
                 exception.getMessage(),
                 request.getRequestURI(),
                 null
@@ -54,6 +57,7 @@ public class GlobalExceptionHandler {
     ) {
         return buildErrorResponse(
                 HttpStatus.NOT_FOUND,
+                "USER_NOT_FOUND",
                 exception.getMessage(),
                 request.getRequestURI(),
                 null
@@ -67,6 +71,7 @@ public class GlobalExceptionHandler {
     ) {
         return buildErrorResponse(
                 HttpStatus.NOT_FOUND,
+                "POST_NOT_FOUND",
                 exception.getMessage(),
                 request.getRequestURI(),
                 null
@@ -83,16 +88,19 @@ public class GlobalExceptionHandler {
                 exception.getBindingResult()
                         .getFieldErrors()
                         .stream()
-                        .collect(Collectors.toMap(
+                        .collect(Collectors.groupingBy(
                                 error -> error.getField(),
-                                error -> error.getDefaultMessage() == null
-                                        ? "Invalid value"
-                                        : error.getDefaultMessage(),
-                                (first, second) -> first
+                                Collectors.mapping(
+                                        error -> error.getDefaultMessage() == null
+                                                ? "Invalid value"
+                                                : error.getDefaultMessage(),
+                                        Collectors.joining("; ")
+                                )
                         ));
 
         return buildErrorResponse(
                 HttpStatus.BAD_REQUEST,
+                "VALIDATION_ERROR",
                 "Request validation failed",
                 request.getRequestURI(),
                 validationErrors
@@ -104,11 +112,24 @@ public class GlobalExceptionHandler {
             ConstraintViolationException exception,
             HttpServletRequest request
     ) {
+
+        Map<String, String> validationErrors =
+                exception.getConstraintViolations()
+                        .stream()
+                        .collect(Collectors.groupingBy(
+                                violation -> violation.getPropertyPath().toString(),
+                                Collectors.mapping(
+                                        violation -> violation.getMessage(),
+                                        Collectors.joining("; ")
+                                )
+                        ));
+
         return buildErrorResponse(
                 HttpStatus.BAD_REQUEST,
+                "CONSTRAINT_VIOLATION",
                 "Request validation failed",
                 request.getRequestURI(),
-                null
+                validationErrors
         );
     }
 
@@ -119,6 +140,7 @@ public class GlobalExceptionHandler {
     ) {
         return buildErrorResponse(
                 HttpStatus.BAD_REQUEST,
+                "MALFORMED_REQUEST",
                 "Request body is missing or contains invalid JSON",
                 request.getRequestURI(),
                 null
@@ -132,6 +154,7 @@ public class GlobalExceptionHandler {
     ) {
         return buildErrorResponse(
                 HttpStatus.FORBIDDEN,
+                "FORBIDDEN",
                 "You do not have permission to access this resource",
                 request.getRequestURI(),
                 null
@@ -145,7 +168,22 @@ public class GlobalExceptionHandler {
     ) {
         return buildErrorResponse(
                 HttpStatus.UNAUTHORIZED,
+                "UNAUTHORIZED",
                 "Invalid email or password",
+                request.getRequestURI(),
+                null
+        );
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(
+            IllegalArgumentException exception,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
+                "INVALID_ARGUMENT",
+                exception.getMessage(),
                 request.getRequestURI(),
                 null
         );
@@ -165,6 +203,7 @@ public class GlobalExceptionHandler {
 
         return buildErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
+                "INTERNAL_SERVER_ERROR",
                 "An unexpected error occurred",
                 request.getRequestURI(),
                 null
@@ -173,6 +212,7 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ErrorResponse> buildErrorResponse(
             HttpStatus status,
+            String code,
             String message,
             String path,
             Map<String, String> validationErrors
@@ -182,26 +222,16 @@ public class GlobalExceptionHandler {
                 LocalDateTime.now(),
                 status.value(),
                 status.getReasonPhrase(),
+                code,
                 message,
                 path,
-                validationErrors
+                validationErrors == null
+                        ? Collections.emptyMap()
+                        : validationErrors
         );
 
         return ResponseEntity
                 .status(status)
                 .body(errorResponse);
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorResponse> handleIllegalArgument(
-            IllegalArgumentException exception,
-            HttpServletRequest request
-    ) {
-        return buildErrorResponse(
-                HttpStatus.BAD_REQUEST,
-                exception.getMessage(),
-                request.getRequestURI(),
-                null
-        );
     }
 }
