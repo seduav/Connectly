@@ -20,6 +20,33 @@ spec:
         app: connectly-backend
 
     spec:
+      # Wait for PostgreSQL before starting backend
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:17
+          command:
+            - sh
+            - -c
+            - |
+              until pg_isready -h postgres -p 5432 -U "$POSTGRES_USER" -d "$POSTGRES_DB"; do
+                echo "Waiting for PostgreSQL..."
+                sleep 3
+              done
+              echo "PostgreSQL is ready!"
+
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: connectly-config
+                  key: DB_NAME
+
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: connectly-secret
+                  key: DB_USERNAME
+
       containers:
         - name: connectly-backend
 
@@ -31,12 +58,12 @@ spec:
               containerPort: 8080
               protocol: TCP
 
-          # Import existing ConfigMap
+          # Import ConfigMap
           envFrom:
             - configMapRef:
                 name: connectly-config
 
-          # Import existing Kubernetes Secret
+          # Import Secret
           env:
             - name: DB_USERNAME
               valueFrom:

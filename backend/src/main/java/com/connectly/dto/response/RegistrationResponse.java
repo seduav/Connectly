@@ -12,13 +12,13 @@ import lombok.Setter;
 @AllArgsConstructor
 public class RegistrationResponse {
 
-    private Long id;
+  private Long id;
 
-    private String username;
+  private String username;
 
-    private String email;
+  private String email;
 
-    private Role role;
+  private Role role;
 
-    private String message;
+  private String message;
 }

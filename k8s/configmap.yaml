@@ -7,7 +7,6 @@ metadata:
 data:
   # PostgreSQL configuration
   DB_NAME: "connectly_db"
-
   SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/connectly_db"
 
   # Hibernate configuration

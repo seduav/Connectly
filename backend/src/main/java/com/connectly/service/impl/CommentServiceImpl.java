@@ -13,173 +13,150 @@ import com.connectly.repository.CommentRepository;
 import com.connectly.repository.PostRepository;
 import com.connectly.repository.UserRepository;
 import com.connectly.service.CommentService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class CommentServiceImpl implements CommentService {
 
-    private final CommentRepository commentRepository;
-    private final PostRepository postRepository;
-    private final UserRepository userRepository;
-    private final CommentMapper commentMapper;
+  private final CommentRepository commentRepository;
+  private final PostRepository postRepository;
+  private final UserRepository userRepository;
+  private final CommentMapper commentMapper;
 
-    @Override
-    @Transactional
-    public CommentResponse createComment(
-            Long postId,
-            String authorEmail,
-            CommentCreateRequest request
-    ) {
+  @Override
+  @Transactional
+  public CommentResponse createComment(
+      Long postId, String authorEmail, CommentCreateRequest request) {
 
-        User author = userRepository.findByEmail(authorEmail)
-                .orElseThrow(() -> new UserNotFoundException(
-                        "Authenticated user not found"
-                ));
+    User author =
+        userRepository
+            .findByEmail(authorEmail)
+            .orElseThrow(() -> new UserNotFoundException("Authenticated user not found"));
 
-        Post post = postRepository.findById(postId)
-                .orElseThrow(() -> new PostNotFoundException(
-                        "Post not found"
-                ));
+    Post post =
+        postRepository
+            .findById(postId)
+            .orElseThrow(() -> new PostNotFoundException("Post not found"));
 
-        Comment comment = new Comment();
+    Comment comment = new Comment();
 
-        comment.setContent(request.getContent().trim());
-        comment.setAuthor(author);
-        comment.setPost(post);
+    comment.setContent(request.getContent().trim());
+    comment.setAuthor(author);
+    comment.setPost(post);
 
-        Comment savedComment = commentRepository.save(comment);
+    Comment savedComment = commentRepository.save(comment);
 
-        return commentMapper.toCommentResponse(savedComment);
+    log.info(
+        "Comment created successfully. Comment ID: {}, Post ID: {}, Author: {}",
+        savedComment.getId(),
+        postId,
+        authorEmail);
+
+    return commentMapper.toCommentResponse(savedComment);
+  }
+
+  @Override
+  public List<CommentResponse> getCommentsByPost(Long postId) {
+
+    if (!postRepository.existsById(postId)) {
+      throw new PostNotFoundException("Post not found");
     }
 
-    @Override
-    public List<CommentResponse> getCommentsByPost(Long postId) {
+    return commentRepository.findByPostIdOrderByCreatedAtAsc(postId).stream()
+        .map(commentMapper::toCommentResponse)
+        .toList();
+  }
 
-        if (!postRepository.existsById(postId)) {
-            throw new PostNotFoundException(
-                    "Post not found"
-            );
-        }
+  @Override
+  public List<CommentResponse> getCommentsByUser(Long userId) {
 
-        return commentRepository
-                .findByPostIdOrderByCreatedAtAsc(postId)
-                .stream()
-                .map(commentMapper::toCommentResponse)
-                .toList();
+    if (!userRepository.existsById(userId)) {
+      throw new UserNotFoundException("User not found");
     }
 
-    @Override
-    public List<CommentResponse> getCommentsByUser(Long userId) {
+    return commentRepository.findByAuthorIdOrderByCreatedAtDesc(userId).stream()
+        .map(commentMapper::toCommentResponse)
+        .toList();
+  }
 
-        if (!userRepository.existsById(userId)) {
-            throw new UserNotFoundException(
-                    "User not found"
-            );
-        }
+  @Override
+  @Transactional
+  public CommentResponse updateComment(
+      Long postId, Long commentId, String authorEmail, CommentUpdateRequest request) {
 
-        return commentRepository
-                .findByAuthorIdOrderByCreatedAtDesc(userId)
-                .stream()
-                .map(commentMapper::toCommentResponse)
-                .toList();
+    Comment comment =
+        commentRepository
+            .findByIdAndPostIdAndAuthorEmail(commentId, postId, authorEmail)
+            .orElseThrow(() -> new PostNotFoundException("Comment not found"));
+
+    comment.setContent(request.getContent().trim());
+
+    Comment updatedComment = commentRepository.save(comment);
+
+    log.info(
+        "Comment updated successfully. Comment ID: {}, Post ID: {}, Author: {}",
+        updatedComment.getId(),
+        postId,
+        authorEmail);
+
+    return commentMapper.toCommentResponse(updatedComment);
+  }
+
+  @Override
+  @Transactional
+  public void deleteComment(Long postId, Long commentId, String authorEmail) {
+
+    Comment comment =
+        commentRepository
+            .findByIdAndPostId(commentId, postId)
+            .orElseThrow(() -> new PostNotFoundException("Comment not found"));
+
+    boolean isCommentAuthor = comment.getAuthor().getEmail().equals(authorEmail);
+
+    boolean isPostAuthor = comment.getPost().getAuthor().getEmail().equals(authorEmail);
+
+    if (!isCommentAuthor && !isPostAuthor) {
+      throw new PostNotFoundException("Comment not found");
     }
 
-    @Override
-    @Transactional
-    public CommentResponse updateComment(
-            Long postId,
-            Long commentId,
-            String authorEmail,
-            CommentUpdateRequest request
-    ) {
+    commentRepository.delete(comment);
 
-        Comment comment = commentRepository
-                .findByIdAndPostIdAndAuthorEmail(
-                        commentId,
-                        postId,
-                        authorEmail
-                )
-                .orElseThrow(() -> new PostNotFoundException(
-                        "Comment not found"
-                ));
+    log.info(
+        "Comment deleted successfully. Comment ID: {}, Post ID: {}, User: {}",
+        commentId,
+        postId,
+        authorEmail);
+  }
 
-        comment.setContent(request.getContent().trim());
+  private Comment findCommentById(Long commentId) {
 
-        Comment updatedComment = commentRepository.save(comment);
+    return commentRepository
+        .findById(commentId)
+        .orElseThrow(() -> new PostNotFoundException("Comment not found"));
+  }
 
-        return commentMapper.toCommentResponse(updatedComment);
-    }
+  private Comment findCommentByIdAndAuthor(Long commentId, String authorEmail) {
 
-    @Override
-    @Transactional
-    public void deleteComment(
-            Long postId,
-            Long commentId,
-            String authorEmail
-    ) {
+    return commentRepository
+        .findByIdAndAuthorEmail(commentId, authorEmail)
+        .orElseThrow(() -> new PostNotFoundException("Comment not found"));
+  }
 
-        Comment comment = commentRepository
-                .findByIdAndPostId(commentId, postId)
-                .orElseThrow(() -> new PostNotFoundException(
-                        "Comment not found"
-                ));
+  @Override
+  public CommentResponse getCommentByIdAndPost(Long commentId, Long postId) {
 
-        boolean isCommentAuthor = comment.getAuthor()
-                .getEmail()
-                .equals(authorEmail);
+    Comment comment =
+        commentRepository
+            .findByIdAndPostId(commentId, postId)
+            .orElseThrow(() -> new PostNotFoundException("Comment not found"));
 
-        boolean isPostAuthor = comment.getPost()
-                .getAuthor()
-                .getEmail()
-                .equals(authorEmail);
-
-        if (!isCommentAuthor && !isPostAuthor) {
-            throw new PostNotFoundException("Comment not found");
-        }
-
-        commentRepository.delete(comment);
-    }
-
-    private Comment findCommentById(Long commentId) {
-
-        return commentRepository.findById(commentId)
-                .orElseThrow(() -> new PostNotFoundException(
-                        "Comment not found"
-                ));
-    }
-
-    private Comment findCommentByIdAndAuthor(
-            Long commentId,
-            String authorEmail
-    ) {
-
-        return commentRepository.findByIdAndAuthorEmail(
-                        commentId,
-                        authorEmail
-                )
-                .orElseThrow(() -> new PostNotFoundException(
-                        "Comment not found"
-                ));
-    }
-
-    @Override
-    public CommentResponse getCommentByIdAndPost(
-            Long commentId,
-            Long postId
-    ) {
-
-        Comment comment = commentRepository
-                .findByIdAndPostId(commentId, postId)
-                .orElseThrow(() -> new PostNotFoundException(
-                        "Comment not found"
-                ));
-
-        return commentMapper.toCommentResponse(comment);
-    }
+    return commentMapper.toCommentResponse(comment);
+  }
 }

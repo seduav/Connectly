@@ -1,5 +1,6 @@
 package com.connectly.config;
 
+import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -16,151 +17,106 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.List;
-
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
+  @Bean
+  public PasswordEncoder passwordEncoder() {
+    return new BCryptPasswordEncoder();
+  }
 
-    @Bean
-    public JwtAuthenticationConverter jwtAuthenticationConverter() {
+  @Bean
+  public JwtAuthenticationConverter jwtAuthenticationConverter() {
 
-        JwtGrantedAuthoritiesConverter authoritiesConverter =
-                new JwtGrantedAuthoritiesConverter();
+    JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
 
-        authoritiesConverter.setAuthoritiesClaimName("role");
-        authoritiesConverter.setAuthorityPrefix("ROLE_");
+    authoritiesConverter.setAuthoritiesClaimName("role");
+    authoritiesConverter.setAuthorityPrefix("ROLE_");
 
-        JwtAuthenticationConverter converter =
-                new JwtAuthenticationConverter();
+    JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
 
-        converter.setJwtGrantedAuthoritiesConverter(
-                authoritiesConverter
-        );
+    converter.setJwtGrantedAuthoritiesConverter(authoritiesConverter);
 
-        return converter;
-    }
+    return converter;
+  }
 
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+  @Bean
+  public CorsConfigurationSource corsConfigurationSource() {
 
-        CorsConfiguration configuration = new CorsConfiguration();
+    CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(List.of(
-                "http://localhost:3000",
-                "http://localhost:5173"
-        ));
+    configuration.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:5173"));
 
-        configuration.setAllowedMethods(List.of(
-                "GET", "POST", "PUT", "PATCH",
-                "DELETE", "OPTIONS"
-        ));
+    configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
-        configuration.setAllowedHeaders(List.of(
-                "Authorization", "Content-Type"
-        ));
+    configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
 
-        configuration.setAllowCredentials(true);
+    configuration.setAllowCredentials(true);
 
-        UrlBasedCorsConfigurationSource source =
-                new UrlBasedCorsConfigurationSource();
+    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 
-        source.registerCorsConfiguration("/**", configuration);
+    source.registerCorsConfiguration("/**", configuration);
 
-        return source;
-    }
+    return source;
+  }
 
+  @Bean
+  public SecurityFilterChain securityFilterChain(
+      HttpSecurity http, JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http,
-            JwtAuthenticationConverter jwtAuthenticationConverter
-    ) throws Exception {
+    http.cors(cors -> cors.configurationSource(corsConfigurationSource()))
+        .csrf(csrf -> csrf.disable())
+        .sessionManagement(
+            session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .authorizeHttpRequests(
+            auth ->
+                auth.requestMatchers(HttpMethod.OPTIONS, "/**")
+                    .permitAll()
 
-        http
-                .cors(cors ->
-                        cors.configurationSource(corsConfigurationSource())
-                )
-                .csrf(csrf -> csrf.disable())
-                .sessionManagement(session ->
-                        session.sessionCreationPolicy(
-                                SessionCreationPolicy.STATELESS
-                        )
-                )
-                .authorizeHttpRequests(auth -> auth
+                    // Public authentication
+                    .requestMatchers(HttpMethod.POST, "/api/users/register", "/api/auth/login")
+                    .permitAll()
 
-                        .requestMatchers(HttpMethod.OPTIONS, "/**")
-                        .permitAll()
+                    // Public health checks
+                    .requestMatchers("/actuator/health", "/actuator/health/**")
+                    .permitAll()
 
-                        // Public authentication
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/users/register",
-                                "/api/auth/login"
-                        ).permitAll()
+                    // Admin endpoints
+                    .requestMatchers("/api/admin/**")
+                    .hasRole("ADMIN")
 
-                        // Public health checks
-                        .requestMatchers(
-                                "/actuator/health",
-                                "/actuator/health/**"
-                        ).permitAll()
+                    // Personal account endpoints
+                    .requestMatchers("/api/users/me", "/api/users/me/**", "/api/users/suggestions")
+                    .hasAnyRole("OPERATOR", "ADMIN")
 
-                        // Admin endpoints
-                        .requestMatchers("/api/admin/**")
-                        .hasRole("ADMIN")
+                    // Public profiles
+                    .requestMatchers(
+                        HttpMethod.GET, "/api/users/*/profile", "/api/users/*/public-profile")
+                    .permitAll()
 
-                        // Personal account endpoints
-                        .requestMatchers(
-                                "/api/users/me",
-                                "/api/users/me/**",
-                                "/api/users/suggestions"
-                        ).hasAnyRole("OPERATOR", "ADMIN")
+                    // Public posts
+                    .requestMatchers(
+                        HttpMethod.GET, "/api/posts", "/api/posts/*", "/api/posts/user/*")
+                    .permitAll()
 
-                        // Public profiles
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/users/*/profile",
-                                "/api/users/*/public-profile"
-                        ).permitAll()
+                    // Public comments
+                    .requestMatchers(
+                        HttpMethod.GET, "/api/posts/*/comments", "/api/posts/*/comments/*")
+                    .permitAll()
 
-                        // Public posts
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/posts",
-                                "/api/posts/*",
-                                "/api/posts/user/*"
-                        ).permitAll()
+                    // Public likes count
+                    .requestMatchers(HttpMethod.GET, "/api/posts/*/likes/count")
+                    .permitAll()
 
-                        // Public comments
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/posts/*/comments",
-                                "/api/posts/*/comments/*"
-                        ).permitAll()
+                    // All other endpoints require authentication
+                    .anyRequest()
+                    .authenticated())
+        .oauth2ResourceServer(
+            oauth2 ->
+                oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)));
 
-                        // Public likes count
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/posts/*/likes/count"
-                        ).permitAll()
-
-                        // All other endpoints require authentication
-                        .anyRequest().authenticated()
-                )
-                .oauth2ResourceServer(oauth2 ->
-                        oauth2.jwt(jwt ->
-                                jwt.jwtAuthenticationConverter(
-                                        jwtAuthenticationConverter
-                                )
-                        )
-                );
-
-        return http.build();
-    }
+    return http.build();
+  }
 }

@@ -11,13 +11,13 @@ import lombok.Setter;
 @AllArgsConstructor
 public class UserSuggestionResponse {
 
-    private Long id;
+  private Long id;
 
-    private String username;
+  private String username;
 
-    private String firstName;
+  private String firstName;
 
-    private String lastName;
+  private String lastName;
 
-    private String profilePictureUrl;
+  private String profilePictureUrl;
 }

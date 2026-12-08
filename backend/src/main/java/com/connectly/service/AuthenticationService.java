@@ -5,5 +5,5 @@ import com.connectly.dto.response.AuthenticationResponse;
 
 public interface AuthenticationService {
 
-    AuthenticationResponse authenticate(AuthenticationRequest request);
+  AuthenticationResponse authenticate(AuthenticationRequest request);
 }

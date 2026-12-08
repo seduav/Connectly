@@ -11,9 +11,9 @@ import lombok.Setter;
 @AllArgsConstructor
 public class LikeResponse {
 
-    private Long postId;
+  private Long postId;
 
-    private boolean liked;
+  private boolean liked;
 
-    private long likesCount;
+  private long likesCount;
 }

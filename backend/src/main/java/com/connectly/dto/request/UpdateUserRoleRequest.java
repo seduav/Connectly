@@ -9,6 +9,6 @@ import lombok.Setter;
 @Setter
 public class UpdateUserRoleRequest {
 
-    @NotNull(message = "Role is required")
-    private Role role;
+  @NotNull(message = "Role is required")
+  private Role role;
 }

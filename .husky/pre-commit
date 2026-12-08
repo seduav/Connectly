@@ -1,0 +1,14 @@
+#!/usr/bin/env sh
+
+echo "Running Connectly pre-commit checks..."
+
+echo "Checking frontend formatting..."
+npm --prefix frontend run format:check || exit 1
+
+echo "Running frontend ESLint..."
+npm --prefix frontend run lint || exit 1
+
+echo "Checking backend formatting..."
+cd backend && ./gradlew spotlessCheck || exit 1
+
+echo "All pre-commit checks passed!"

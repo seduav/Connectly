@@ -11,9 +11,9 @@ import lombok.Setter;
 @AllArgsConstructor
 public class PublicProfileResponse {
 
-    private Long userId;
+  private Long userId;
 
-    private String username;
+  private String username;
 
-    private ProfileResponse profile;
+  private ProfileResponse profile;
 }

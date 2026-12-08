@@ -1,8 +1,4 @@
-import {
-    Navigate,
-    Route,
-    Routes,
-} from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { useAuth } from './hooks/useAuth';
 import { ThemeProvider } from './context/ThemeProvider';
@@ -27,120 +23,69 @@ import { ROUTES } from './constants/routeConstants';
 import './App.css';
 
 function App() {
-    const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
 
-    if (loading) {
-        return (
-            <div className="route-loading">
-                <div className="loading-spinner" />
-                Loading Connectly...
-            </div>
-        );
-    }
-
+  if (loading) {
     return (
-        <ThemeProvider>
-            <Routes>
-                {/* Public homepage */}
-                <Route
-                    path="/"
-                    element={
-                        isAuthenticated
-                            ? <Navigate to={ROUTES.HOME} replace />
-                            : <PublicHome />
-                    }
-                />
-
-                {/* Authentication */}
-                <Route
-                    path="/login"
-                    element={
-                        isAuthenticated
-                            ? <Navigate to={ROUTES.HOME} replace />
-                            : <Login />
-                    }
-                />
-
-                <Route
-                    path="/register"
-                    element={
-                        isAuthenticated
-                            ? <Navigate to={ROUTES.HOME} replace />
-                            : <Register />
-                    }
-                />
-
-                {/* Protected application */}
-                <Route element={<ProtectedRoute />}>
-                    <Route
-                        path="/home"
-                        element={<DashboardLayout />}
-                    >
-                        <Route
-                            index
-                            element={<Dashboard />}
-                        />
-
-                        <Route
-                            path="explore"
-                            element={<Explore />}
-                        />
-
-                        <Route
-                            path="notifications"
-                            element={<Notifications />}
-                        />
-
-                        <Route
-                            path="messages"
-                            element={<Messages />}
-                        />
-
-                        <Route
-                            path="profile"
-                            element={<Profile />}
-                        />
-
-                        <Route
-                            path="profile/:username"
-                            element={<Profile />}
-                        />
-
-                        <Route
-                            path="settings"
-                            element={<Settings />}
-                        />
-
-                        <Route
-                            path="about"
-                            element={<Info />}
-                        />
-
-                        <Route
-                            path="help"
-                            element={<Info />}
-                        />
-
-                        <Route
-                            path="privacy"
-                            element={<Info />}
-                        />
-
-                        <Route
-                            path="terms"
-                            element={<Info />}
-                        />
-                    </Route>
-                </Route>
-
-                {/* Unknown routes */}
-                <Route
-                    path="*"
-                    element={<Navigate to="/" replace />}
-                />
-            </Routes>
-        </ThemeProvider>
+      <div className="route-loading">
+        <div className="loading-spinner" />
+        Loading Connectly...
+      </div>
     );
+  }
+
+  return (
+    <ThemeProvider>
+      <Routes>
+        {/* Public homepage */}
+        <Route
+          path="/"
+          element={isAuthenticated ? <Navigate to={ROUTES.HOME} replace /> : <PublicHome />}
+        />
+
+        {/* Authentication */}
+        <Route
+          path="/login"
+          element={isAuthenticated ? <Navigate to={ROUTES.HOME} replace /> : <Login />}
+        />
+
+        <Route
+          path="/register"
+          element={isAuthenticated ? <Navigate to={ROUTES.HOME} replace /> : <Register />}
+        />
+
+        {/* Protected application */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/home" element={<DashboardLayout />}>
+            <Route index element={<Dashboard />} />
+
+            <Route path="explore" element={<Explore />} />
+
+            <Route path="notifications" element={<Notifications />} />
+
+            <Route path="messages" element={<Messages />} />
+
+            <Route path="profile" element={<Profile />} />
+
+            <Route path="profile/:username" element={<Profile />} />
+
+            <Route path="settings" element={<Settings />} />
+
+            <Route path="about" element={<Info />} />
+
+            <Route path="help" element={<Info />} />
+
+            <Route path="privacy" element={<Info />} />
+
+            <Route path="terms" element={<Info />} />
+          </Route>
+        </Route>
+
+        {/* Unknown routes */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </ThemeProvider>
+  );
 }
 
 export default App;

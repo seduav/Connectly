@@ -7,7 +7,7 @@ import lombok.Getter;
 @AllArgsConstructor
 public class AuthenticationResponse {
 
-    private String accessToken;
-    private String tokenType;
-    private long expiresIn;
+  private String accessToken;
+  private String tokenType;
+  private long expiresIn;
 }

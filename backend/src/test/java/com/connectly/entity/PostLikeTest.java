@@ -1,73 +1,72 @@
 package com.connectly.entity;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.LocalDateTime;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 class PostLikeTest {
 
-    @Test
-    void shouldInitializeCreatedAtOnCreate() {
-        PostLike postLike = new PostLike();
+  @Test
+  void shouldInitializeCreatedAtOnCreate() {
+    PostLike postLike = new PostLike();
 
-        LocalDateTime before = LocalDateTime.now();
+    LocalDateTime before = LocalDateTime.now();
 
-        postLike.onCreate();
+    postLike.onCreate();
 
-        LocalDateTime after = LocalDateTime.now();
+    LocalDateTime after = LocalDateTime.now();
 
-        assertNotNull(postLike.getCreatedAt());
-        assertFalse(postLike.getCreatedAt().isBefore(before));
-        assertFalse(postLike.getCreatedAt().isAfter(after));
-    }
+    assertNotNull(postLike.getCreatedAt());
+    assertFalse(postLike.getCreatedAt().isBefore(before));
+    assertFalse(postLike.getCreatedAt().isAfter(after));
+  }
 
-    @Test
-    void shouldAllowSettingUser() {
-        PostLike postLike = new PostLike();
-        User user = new User();
+  @Test
+  void shouldAllowSettingUser() {
+    PostLike postLike = new PostLike();
+    User user = new User();
 
-        postLike.setUser(user);
+    postLike.setUser(user);
 
-        assertSame(user, postLike.getUser());
-    }
+    assertSame(user, postLike.getUser());
+  }
 
-    @Test
-    void shouldAllowSettingPost() {
-        PostLike postLike = new PostLike();
-        Post post = new Post();
+  @Test
+  void shouldAllowSettingPost() {
+    PostLike postLike = new PostLike();
+    Post post = new Post();
 
-        postLike.setPost(post);
+    postLike.setPost(post);
 
-        assertSame(post, postLike.getPost());
-    }
+    assertSame(post, postLike.getPost());
+  }
 
-    @Test
-    void shouldAllowNullUser() {
-        PostLike postLike = new PostLike();
+  @Test
+  void shouldAllowNullUser() {
+    PostLike postLike = new PostLike();
 
-        postLike.setUser(null);
+    postLike.setUser(null);
 
-        assertNull(postLike.getUser());
-    }
+    assertNull(postLike.getUser());
+  }
 
-    @Test
-    void shouldAllowNullPost() {
-        PostLike postLike = new PostLike();
+  @Test
+  void shouldAllowNullPost() {
+    PostLike postLike = new PostLike();
 
-        postLike.setPost(null);
+    postLike.setPost(null);
 
-        assertNull(postLike.getPost());
-    }
+    assertNull(postLike.getPost());
+  }
 
-    @Test
-    void shouldCreatePostLikeWithNullFieldsByDefault() {
-        PostLike postLike = new PostLike();
+  @Test
+  void shouldCreatePostLikeWithNullFieldsByDefault() {
+    PostLike postLike = new PostLike();
 
-        assertNull(postLike.getId());
-        assertNull(postLike.getUser());
-        assertNull(postLike.getPost());
-        assertNull(postLike.getCreatedAt());
-    }
+    assertNull(postLike.getId());
+    assertNull(postLike.getUser());
+    assertNull(postLike.getPost());
+    assertNull(postLike.getCreatedAt());
+  }
 }

@@ -5,6 +5,7 @@ import com.connectly.dto.request.PostUpdateRequest;
 import com.connectly.dto.response.PostResponse;
 import com.connectly.service.PostService;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,95 +14,64 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/api/posts")
 @RequiredArgsConstructor
 public class PostController {
 
-    private final PostService postService;
+  private final PostService postService;
 
-    // Authenticated users can create posts
-    @PostMapping
-    @PreAuthorize("hasAnyRole('OPERATOR', 'ADMIN')")
-    public ResponseEntity<PostResponse> createPost(
-            @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody PostCreateRequest request
-    ) {
+  // Authenticated users can create posts
+  @PostMapping
+  @PreAuthorize("hasAnyRole('OPERATOR', 'ADMIN')")
+  public ResponseEntity<PostResponse> createPost(
+      @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PostCreateRequest request) {
 
-        PostResponse response = postService.createPost(
-                jwt.getSubject(),
-                request
-        );
+    PostResponse response = postService.createPost(jwt.getSubject(), request);
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(response);
-    }
+    return ResponseEntity.status(HttpStatus.CREATED).body(response);
+  }
 
-    // Anyone can view an individual post
-    @GetMapping("/{postId}")
-    public ResponseEntity<PostResponse> getPostById(
-            @PathVariable Long postId
-    ) {
+  // Anyone can view an individual post
+  @GetMapping("/{postId}")
+  public ResponseEntity<PostResponse> getPostById(@PathVariable Long postId) {
 
-        return ResponseEntity.ok(
-                postService.getPostById(postId)
-        );
-    }
+    return ResponseEntity.ok(postService.getPostById(postId));
+  }
 
-    // Anyone can view all posts
-    @GetMapping
-    public ResponseEntity<List<PostResponse>> getAllPosts() {
+  // Anyone can view all posts
+  @GetMapping
+  public ResponseEntity<List<PostResponse>> getAllPosts() {
 
-        return ResponseEntity.ok(
-                postService.getAllPosts()
-        );
-    }
+    return ResponseEntity.ok(postService.getAllPosts());
+  }
 
-    // Anyone can view posts belonging to a user
-    @GetMapping("/user/{userId}")
-    public ResponseEntity<List<PostResponse>> getPostsByUser(
-            @PathVariable Long userId
-    ) {
+  // Anyone can view posts belonging to a user
+  @GetMapping("/user/{userId}")
+  public ResponseEntity<List<PostResponse>> getPostsByUser(@PathVariable Long userId) {
 
-        return ResponseEntity.ok(
-                postService.getPostsByUser(userId)
-        );
-    }
+    return ResponseEntity.ok(postService.getPostsByUser(userId));
+  }
 
-    // Authenticated users can update posts
-    @PutMapping("/{postId}")
-    @PreAuthorize("hasAnyRole('OPERATOR', 'ADMIN')")
-    public ResponseEntity<PostResponse> updatePost(
-            @PathVariable Long postId,
-            @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody PostUpdateRequest request
-    ) {
+  // Authenticated users can update posts
+  @PutMapping("/{postId}")
+  @PreAuthorize("hasAnyRole('OPERATOR', 'ADMIN')")
+  public ResponseEntity<PostResponse> updatePost(
+      @PathVariable Long postId,
+      @AuthenticationPrincipal Jwt jwt,
+      @Valid @RequestBody PostUpdateRequest request) {
 
-        return ResponseEntity.ok(
-                postService.updatePost(
-                        postId,
-                        jwt.getSubject(),
-                        request
-                )
-        );
-    }
+    return ResponseEntity.ok(postService.updatePost(postId, jwt.getSubject(), request));
+  }
 
-    // Authenticated users can delete posts
-    @DeleteMapping("/{postId}")
-    @PreAuthorize("hasAnyRole('OPERATOR', 'ADMIN')")
-    public ResponseEntity<Void> deletePost(
-            @PathVariable Long postId,
-            @AuthenticationPrincipal Jwt jwt
-    ) {
+  // Authenticated users can delete posts
+  @DeleteMapping("/{postId}")
+  @PreAuthorize("hasAnyRole('OPERATOR', 'ADMIN')")
+  public ResponseEntity<Void> deletePost(
+      @PathVariable Long postId, @AuthenticationPrincipal Jwt jwt) {
 
-        postService.deletePost(
-                postId,
-                jwt.getSubject()
-        );
+    postService.deletePost(postId, jwt.getSubject());
 
-        return ResponseEntity.noContent().build();
-    }
+    return ResponseEntity.noContent().build();
+  }
 }

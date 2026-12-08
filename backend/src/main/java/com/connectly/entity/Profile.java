@@ -1,11 +1,10 @@
 package com.connectly.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDate;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.LocalDate;
 
 @Entity
 @Table(name = "profiles")
@@ -14,29 +13,25 @@ import java.time.LocalDate;
 @NoArgsConstructor
 public class Profile {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
 
-    @Column(length = 50)
-    private String firstName;
+  @Column(length = 50)
+  private String firstName;
 
-    @Column(length = 50)
-    private String lastName;
+  @Column(length = 50)
+  private String lastName;
 
-    @Column(length = 500)
-    private String bio;
+  @Column(length = 500)
+  private String bio;
 
-    @Column(length = 500)
-    private String profilePictureUrl;
+  @Column(length = 500)
+  private String profilePictureUrl;
 
-    private LocalDate dateOfBirth;
+  private LocalDate dateOfBirth;
 
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(
-            name = "user_id",
-            nullable = false,
-            unique = true
-    )
-    private User user;
+  @OneToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "user_id", nullable = false, unique = true)
+  private User user;
 }

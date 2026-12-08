@@ -11,10 +11,7 @@ import lombok.Setter;
 @NoArgsConstructor
 public class PostUpdateRequest {
 
-    @NotBlank(message = "Post content is required")
-    @Size(
-            max = 5000,
-            message = "Post content cannot exceed 5000 characters"
-    )
-    private String content;
+  @NotBlank(message = "Post content is required")
+  @Size(max = 5000, message = "Post content cannot exceed 5000 characters")
+  private String content;
 }

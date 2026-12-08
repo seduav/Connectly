@@ -1,25 +1,18 @@
 package com.connectly.repository;
 
 import com.connectly.entity.PostLike;
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PostLikeRepository extends JpaRepository<PostLike, Long> {
 
-    boolean existsByUserId(Long userId);
+  boolean existsByUserId(Long userId);
 
-    Optional<PostLike> findByUserIdAndPostId(
-            Long userId,
-            Long postId
-    );
+  Optional<PostLike> findByUserIdAndPostId(Long userId, Long postId);
 
-    boolean existsByUserIdAndPostId(
-            Long userId,
-            Long postId
-    );
+  boolean existsByUserIdAndPostId(Long userId, Long postId);
 
-    long countByPostId(Long postId);
+  long countByPostId(Long postId);
 
-    void deleteByPostId(Long postId);
+  void deleteByPostId(Long postId);
 }

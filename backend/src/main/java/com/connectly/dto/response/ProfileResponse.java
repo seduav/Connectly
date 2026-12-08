@@ -1,11 +1,10 @@
 package com.connectly.dto.response;
 
+import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.LocalDate;
 
 @Getter
 @Setter
@@ -13,13 +12,13 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class ProfileResponse {
 
-    private String firstName;
+  private String firstName;
 
-    private String lastName;
+  private String lastName;
 
-    private String bio;
+  private String bio;
 
-    private String profilePictureUrl;
+  private String profilePictureUrl;
 
-    private LocalDate dateOfBirth;
+  private LocalDate dateOfBirth;
 }

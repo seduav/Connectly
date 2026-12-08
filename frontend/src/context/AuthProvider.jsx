@@ -1,8 +1,4 @@
-import {
-    useCallback,
-    useEffect,
-    useState,
-} from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { AuthContext } from './AuthContext';
 
@@ -12,120 +8,101 @@ import { STORAGE_KEYS } from '../constants/storageConstants';
 import { ERROR_MESSAGES } from '../constants/messages';
 
 function AuthProvider({ children }) {
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-    const logout = useCallback(() => {
-        authService.logout();
+  const logout = useCallback(() => {
+    authService.logout();
 
-        setUser(null);
-        setIsAuthenticated(false);
-    }, []);
+    setUser(null);
+    setIsAuthenticated(false);
+  }, []);
 
-    const loadUser = useCallback(async () => {
-        const token = localStorage.getItem(
-            STORAGE_KEYS.AUTH_TOKEN
-        );
+  const loadUser = useCallback(async () => {
+    const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
 
-        if (!token) {
-            setUser(null);
-            setIsAuthenticated(false);
-            return;
-        }
+    if (!token) {
+      setUser(null);
+      setIsAuthenticated(false);
+      return;
+    }
 
-        try {
-            const currentUser = await authService.getCurrentUser();
+    try {
+      const currentUser = await authService.getCurrentUser();
 
-            setUser(currentUser);
-            setIsAuthenticated(true);
-        } catch (error) {
-            console.error(
-                'Unable to load authenticated user:',
-                error
-            );
+      setUser(currentUser);
+      setIsAuthenticated(true);
+    } catch (error) {
+      console.error('Unable to load authenticated user:', error);
 
-            logout();
-        }
-    }, [logout]);
+      logout();
+    }
+  }, [logout]);
 
-    useEffect(() => {
-        async function initializeAuth() {
-            try {
-                await loadUser();
-            } finally {
-                setLoading(false);
-            }
-        }
-
-        initializeAuth();
-    }, [loadUser]);
-
-    useEffect(() => {
-        function handleUnauthorized() {
-            logout();
-        }
-
-        window.addEventListener(
-            'connectly:unauthorized',
-            handleUnauthorized
-        );
-
-        return () => {
-            window.removeEventListener(
-                'connectly:unauthorized',
-                handleUnauthorized
-            );
-        };
-    }, [logout]);
-
-    const login = async (credentials) => {
-        await authService.login(credentials);
+  useEffect(() => {
+    async function initializeAuth() {
+      try {
         await loadUser();
+      } finally {
+        setLoading(false);
+      }
+    }
 
-        if (!localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)) {
-            throw new Error(
-                ERROR_MESSAGES.AUTHENTICATION_FAILED
-            );
-        }
+    initializeAuth();
+  }, [loadUser]);
+
+  useEffect(() => {
+    function handleUnauthorized() {
+      logout();
+    }
+
+    window.addEventListener('connectly:unauthorized', handleUnauthorized);
+
+    return () => {
+      window.removeEventListener('connectly:unauthorized', handleUnauthorized);
     };
+  }, [logout]);
 
-    const register = async (userData) => {
-        return authService.register(userData);
-    };
+  const login = async (credentials) => {
+    await authService.login(credentials);
+    await loadUser();
 
-    const updateProfile = async (profileData) => {
-        const updatedProfile = await authService.updateProfile(
-            profileData
-        );
+    if (!localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)) {
+      throw new Error(ERROR_MESSAGES.AUTHENTICATION_FAILED);
+    }
+  };
 
-        setUser((currentUser) => ({
-            ...currentUser,
-            firstName: updatedProfile.firstName,
-            lastName: updatedProfile.lastName,
-            bio: updatedProfile.bio,
-            profilePictureUrl: updatedProfile.profilePictureUrl,
-            dateOfBirth: updatedProfile.dateOfBirth,
-        }));
+  const register = async (userData) => {
+    return authService.register(userData);
+  };
 
-        return updatedProfile;
-    };
+  const updateProfile = async (profileData) => {
+    const updatedProfile = await authService.updateProfile(profileData);
 
-    const value = {
-        user,
-        loading,
-        isAuthenticated,
-        login,
-        register,
-        logout,
-        updateProfile,
-    };
+    setUser((currentUser) => ({
+      ...currentUser,
+      firstName: updatedProfile.firstName,
+      lastName: updatedProfile.lastName,
+      bio: updatedProfile.bio,
+      profilePictureUrl: updatedProfile.profilePictureUrl,
+      dateOfBirth: updatedProfile.dateOfBirth,
+    }));
 
-    return (
-        <AuthContext.Provider value={value}>
-            {children}
-        </AuthContext.Provider>
-    );
+    return updatedProfile;
+  };
+
+  const value = {
+    user,
+    loading,
+    isAuthenticated,
+    login,
+    register,
+    logout,
+    updateProfile,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export { AuthProvider };

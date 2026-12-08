@@ -1,6 +1,9 @@
 package com.connectly.config;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import java.util.Base64;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -11,60 +14,41 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
-import javax.crypto.SecretKey;
-import javax.crypto.spec.SecretKeySpec;
-import java.util.Base64;
-
 @Configuration
 public class JwtConfig {
 
-    private static final String ISSUER =
-            "https://connectly.example";
+  private static final String ISSUER = "https://connectly.example";
 
-    @Bean
-    public SecretKey jwtSecretKey(
-            @Value("${app.jwt.secret}") String secret
-    ) {
-        byte[] keyBytes;
+  @Bean
+  public SecretKey jwtSecretKey(@Value("${app.jwt.secret}") String secret) {
+    byte[] keyBytes;
 
-        try {
-            keyBytes = Base64.getDecoder().decode(secret);
-        } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException(
-                    "JWT secret must be valid Base64",
-                    exception
-            );
-        }
-
-        if (keyBytes.length < 32) {
-            throw new IllegalArgumentException(
-                    "JWT secret must contain at least 32 bytes"
-            );
-        }
-
-        return new SecretKeySpec(keyBytes, "HmacSHA256");
+    try {
+      keyBytes = Base64.getDecoder().decode(secret);
+    } catch (IllegalArgumentException exception) {
+      throw new IllegalArgumentException("JWT secret must be valid Base64", exception);
     }
 
-    @Bean
-    public JwtEncoder jwtEncoder(SecretKey jwtSecretKey) {
-        return new NimbusJwtEncoder(
-                new ImmutableSecret<>(jwtSecretKey)
-        );
+    if (keyBytes.length < 32) {
+      throw new IllegalArgumentException("JWT secret must contain at least 32 bytes");
     }
 
-    @Bean
-    public JwtDecoder jwtDecoder(SecretKey jwtSecretKey) {
+    return new SecretKeySpec(keyBytes, "HmacSHA256");
+  }
 
-        NimbusJwtDecoder decoder = NimbusJwtDecoder
-                .withSecretKey(jwtSecretKey)
-                .macAlgorithm(MacAlgorithm.HS256)
-                .build();
+  @Bean
+  public JwtEncoder jwtEncoder(SecretKey jwtSecretKey) {
+    return new NimbusJwtEncoder(new ImmutableSecret<>(jwtSecretKey));
+  }
 
-        decoder.setJwtValidator(
-                JwtValidators.createDefaultWithIssuer(ISSUER)
-        );
+  @Bean
+  public JwtDecoder jwtDecoder(SecretKey jwtSecretKey) {
 
-        return decoder;
-    }
+    NimbusJwtDecoder decoder =
+        NimbusJwtDecoder.withSecretKey(jwtSecretKey).macAlgorithm(MacAlgorithm.HS256).build();
+
+    decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(ISSUER));
+
+    return decoder;
+  }
 }
-

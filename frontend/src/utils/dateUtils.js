@@ -1,28 +1,25 @@
 export function formatPostDate(date) {
-    if (!date) return '';
+  if (!date) return '';
 
-    const postDate = new Date(date);
+  const postDate = new Date(date);
 
-    if (Number.isNaN(postDate.getTime())) return '';
+  if (Number.isNaN(postDate.getTime())) return '';
 
-    return postDate.toLocaleString(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    });
+  return postDate.toLocaleString(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
 }
 
 export function hasBeenEdited(createdAt, updatedAt) {
-    if (!createdAt || !updatedAt) return false;
+  if (!createdAt || !updatedAt) return false;
 
-    const created = new Date(createdAt).getTime();
-    const updated = new Date(updatedAt).getTime();
+  const created = new Date(createdAt).getTime();
+  const updated = new Date(updatedAt).getTime();
 
-    if (
-        Number.isNaN(created) ||
-        Number.isNaN(updated)
-    ) {
-        return false;
-    }
+  if (Number.isNaN(created) || Number.isNaN(updated)) {
+    return false;
+  }
 
-    return updated > created;
+  return updated > created;
 }

@@ -1,25 +1,24 @@
 package com.connectly.dto.response;
 
+import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.LocalDateTime;
 
 @Getter
 @Setter
 @NoArgsConstructor
 public class PostResponse {
 
-    private Long id;
+  private Long id;
 
-    private String content;
+  private String content;
 
-    private LocalDateTime createdAt;
+  private LocalDateTime createdAt;
 
-    private LocalDateTime updatedAt;
+  private LocalDateTime updatedAt;
 
-    private Long authorId;
+  private Long authorId;
 
-    private String authorUsername;
+  private String authorUsername;
 }

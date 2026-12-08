@@ -13,16 +13,14 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class AuthenticationController {
 
-    private final AuthenticationService authenticationService;
+  private final AuthenticationService authenticationService;
 
-    @PostMapping("/login")
-    public ResponseEntity<AuthenticationResponse> login(
-            @Valid @RequestBody AuthenticationRequest request
-    ) {
+  @PostMapping("/login")
+  public ResponseEntity<AuthenticationResponse> login(
+      @Valid @RequestBody AuthenticationRequest request) {
 
-        AuthenticationResponse response =
-                authenticationService.authenticate(request);
+    AuthenticationResponse response = authenticationService.authenticate(request);
 
-        return ResponseEntity.ok(response);
-    }
+    return ResponseEntity.ok(response);
+  }
 }

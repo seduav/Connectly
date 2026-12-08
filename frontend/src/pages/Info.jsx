@@ -2,10 +2,10 @@ import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 const pageContent = {
-    '/about': {
-        title: 'About Connectly',
-        subtitle: 'A place to connect, share and grow together.',
-        description: `
+  '/about': {
+    title: 'About Connectly',
+    subtitle: 'A place to connect, share and grow together.',
+    description: `
             Connectly is a social networking application designed
             to bring people closer together.
 
@@ -15,12 +15,12 @@ const pageContent = {
             Our goal is to make connecting with others simple,
             enjoyable and accessible to everyone.
         `,
-    },
+  },
 
-    '/help': {
-        title: 'Help Center',
-        subtitle: 'How can we help you?',
-        description: `
+  '/help': {
+    title: 'Help Center',
+    subtitle: 'How can we help you?',
+    description: `
             Welcome to the Connectly Help Center.
 
             If you need assistance, here are some things you can
@@ -36,12 +36,12 @@ const pageContent = {
             More help resources and support options will be
             available here soon.
         `,
-    },
+  },
 
-    '/privacy': {
-        title: 'Privacy Policy',
-        subtitle: 'Your privacy matters to us.',
-        description: `
+  '/privacy': {
+    title: 'Privacy Policy',
+    subtitle: 'Your privacy matters to us.',
+    description: `
             Connectly values your privacy and is committed to
             protecting your personal information.
 
@@ -53,12 +53,12 @@ const pageContent = {
 
             Our complete privacy policy will be available here soon.
         `,
-    },
+  },
 
-    '/terms': {
-        title: 'Terms of Service',
-        subtitle: 'The guidelines for using Connectly.',
-        description: `
+  '/terms': {
+    title: 'Terms of Service',
+    subtitle: 'The guidelines for using Connectly.',
+    description: `
             By using Connectly, you agree to use the platform
             responsibly and respectfully.
 
@@ -72,63 +72,57 @@ const pageContent = {
 
             Our complete terms of service will be available here soon.
         `,
-    },
+  },
 };
 
 function Info() {
-    const location = useLocation();
-    const page = pageContent[location.pathname];
+  const location = useLocation();
+  const page = pageContent[location.pathname];
 
-    useEffect(() => {
-        document.title = `${page?.title || 'Connectly'} | Connectly`;
-    }, [page]);
+  useEffect(() => {
+    document.title = `${page?.title || 'Connectly'} | Connectly`;
+  }, [page]);
 
-    if (!page) {
-        return null;
-    }
+  if (!page) {
+    return null;
+  }
 
-    return (
-        <div className="feed-column">
-            <div className="welcome-heading">
-                <div>
-                    <span className="welcome-label">
-                        CONNECTLY
-                    </span>
+  return (
+    <div className="feed-column">
+      <div className="welcome-heading">
+        <div>
+          <span className="welcome-label">CONNECTLY</span>
 
-                    <h1>{page.title}</h1>
+          <h1>{page.title}</h1>
 
-                    <p>{page.subtitle}</p>
-                </div>
-            </div>
-
-            <div className="stories-section">
-                <div className="section-heading">
-                    <h2>{page.title}</h2>
-                </div>
-
-                <p
-                    style={{
-                        whiteSpace: 'pre-line',
-                        fontSize: '13px',
-                        lineHeight: '2',
-                        color: 'var(--text-secondary)',
-                    }}
-                >
-                    {page.description}
-                </p>
-
-                <div style={{ marginTop: '25px' }}>
-                    <Link
-                        to="/"
-                        className="text-button"
-                        style={{ textDecoration: 'none' }}
-                    >
-                        ← Back to Home
-                    </Link>
-                </div>
-            </div>
+          <p>{page.subtitle}</p>
         </div>
-    );
+      </div>
+
+      <div className="stories-section">
+        <div className="section-heading">
+          <h2>{page.title}</h2>
+        </div>
+
+        <p
+          style={{
+            whiteSpace: 'pre-line',
+            fontSize: '13px',
+            lineHeight: '2',
+            color: 'var(--text-secondary)',
+          }}
+        >
+          {page.description}
+        </p>
+
+        <div style={{ marginTop: '25px' }}>
+          <Link to="/" className="text-button" style={{ textDecoration: 'none' }}>
+            ← Back to Home
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default Info;

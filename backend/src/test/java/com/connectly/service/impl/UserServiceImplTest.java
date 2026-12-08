@@ -1,1141 +1,875 @@
 package com.connectly.service.impl;
 
-import com.connectly.dto.request.RegistrationRequest;
-import com.connectly.dto.request.ProfileUpdateRequest;
-import com.connectly.dto.response.RegistrationResponse;
-import com.connectly.dto.response.ProfileResponse;
-import com.connectly.dto.response.UserResponse;
-import com.connectly.dto.response.CurrentUserResponse;
-import com.connectly.dto.response.UserSuggestionResponse;
-import com.connectly.dto.response.PublicProfileResponse;
-
-import com.connectly.entity.Profile;
-import com.connectly.entity.User;
-
-import com.connectly.enums.Role;
-
-import com.connectly.exception.DuplicateEmailException;
-import com.connectly.exception.DuplicateUsernameException;
-import com.connectly.exception.UserNotFoundException;
-
-import com.connectly.mapper.UserMapper;
-
-import com.connectly.repository.UserRepository;
-import com.connectly.repository.PostRepository;
-import com.connectly.repository.CommentRepository;
-import com.connectly.repository.PostLikeRepository;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-
-import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-import org.springframework.security.crypto.password.PasswordEncoder;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
+import com.connectly.dto.request.ProfileUpdateRequest;
+import com.connectly.dto.request.RegistrationRequest;
+import com.connectly.dto.response.CurrentUserResponse;
+import com.connectly.dto.response.ProfileResponse;
+import com.connectly.dto.response.PublicProfileResponse;
+import com.connectly.dto.response.RegistrationResponse;
+import com.connectly.dto.response.UserResponse;
+import com.connectly.dto.response.UserSuggestionResponse;
+import com.connectly.entity.Profile;
+import com.connectly.entity.User;
+import com.connectly.enums.Role;
+import com.connectly.exception.DuplicateEmailException;
+import com.connectly.exception.DuplicateUsernameException;
+import com.connectly.exception.UserNotFoundException;
+import com.connectly.mapper.UserMapper;
+import com.connectly.repository.CommentRepository;
+import com.connectly.repository.PostLikeRepository;
+import com.connectly.repository.PostRepository;
+import com.connectly.repository.UserRepository;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
 @ExtendWith(MockitoExtension.class)
 class UserServiceImplTest {
 
-    @Mock
-    private UserRepository userRepository;
-
-    @Mock
-    private PasswordEncoder passwordEncoder;
-
-    @Mock
-    private UserMapper userMapper;
+  @Mock private UserRepository userRepository;
 
-    @Mock
-    private PostRepository postRepository;
+  @Mock private PasswordEncoder passwordEncoder;
 
-    @Mock
-    private CommentRepository commentRepository;
-
-    @Mock
-    private PostLikeRepository postLikeRepository;
-
-    @InjectMocks
-    private UserServiceImpl userService;
-
-    // ==========================================
-    // REGISTRATION TESTS
-    // ==========================================
-
-    @Test
-    void registerUser_shouldRegisterUserSuccessfully() {
-
-        RegistrationRequest request = new RegistrationRequest(
-                "john123",
-                "JOHN@example.com",
-                "Password123",
-                "John",
-                "Smith"
-        );
+  @Mock private UserMapper userMapper;
 
-        RegistrationResponse expectedResponse =
-                new RegistrationResponse(
-                        1L,
-                        "john123",
-                        "john@example.com",
-                        Role.OPERATOR,
-                        "Registration successful"
-                );
-
-        when(userRepository.existsByEmail("john@example.com"))
-                .thenReturn(false);
-
-        when(userRepository.existsByUsername("john123"))
-                .thenReturn(false);
-
-        when(passwordEncoder.encode("Password123"))
-                .thenReturn("encodedPassword");
-
-        when(userRepository.save(any(User.class)))
-                .thenAnswer(invocation -> {
-                    User user = invocation.getArgument(0);
-                    user.setId(1L);
-                    return user;
-                });
+  @Mock private PostRepository postRepository;
 
-        when(userMapper.toRegistrationResponse(any(User.class)))
-                .thenReturn(expectedResponse);
+  @Mock private CommentRepository commentRepository;
 
-        RegistrationResponse actualResponse =
-                userService.registerUser(request);
+  @Mock private PostLikeRepository postLikeRepository;
 
-        assertNotNull(actualResponse);
-        assertEquals(1L, actualResponse.getId());
-        assertEquals("john123", actualResponse.getUsername());
-        assertEquals("john@example.com", actualResponse.getEmail());
-        assertEquals(Role.OPERATOR, actualResponse.getRole());
+  @InjectMocks private UserServiceImpl userService;
 
-        ArgumentCaptor<User> userCaptor =
-                ArgumentCaptor.forClass(User.class);
+  // ==========================================
+  // REGISTRATION TESTS
+  // ==========================================
 
-        verify(userRepository).save(userCaptor.capture());
+  @Test
+  void registerUser_shouldRegisterUserSuccessfully() {
 
-        User savedUser = userCaptor.getValue();
+    RegistrationRequest request =
+        new RegistrationRequest("john123", "JOHN@example.com", "Password123", "John", "Smith");
 
-        assertEquals("john123", savedUser.getUsername());
-        assertEquals("john@example.com", savedUser.getEmail());
-        assertEquals("encodedPassword", savedUser.getPassword());
-        assertEquals(Role.OPERATOR, savedUser.getRole());
-        assertTrue(savedUser.isEnabled());
+    RegistrationResponse expectedResponse =
+        new RegistrationResponse(
+            1L, "john123", "john@example.com", Role.OPERATOR, "Registration successful");
 
-        assertNotNull(savedUser.getProfile());
+    when(userRepository.existsByEmail("john@example.com")).thenReturn(false);
 
-        assertEquals(
-                "John",
-                savedUser.getProfile().getFirstName()
-        );
+    when(userRepository.existsByUsername("john123")).thenReturn(false);
 
-        assertEquals(
-                "Smith",
-                savedUser.getProfile().getLastName()
-        );
+    when(passwordEncoder.encode("Password123")).thenReturn("encodedPassword");
 
-        assertSame(
-                savedUser,
-                savedUser.getProfile().getUser()
-        );
+    when(userRepository.save(any(User.class)))
+        .thenAnswer(
+            invocation -> {
+              User user = invocation.getArgument(0);
+              user.setId(1L);
+              return user;
+            });
 
-        verify(passwordEncoder).encode("Password123");
-        verify(userMapper).toRegistrationResponse(savedUser);
-    }
+    when(userMapper.toRegistrationResponse(any(User.class))).thenReturn(expectedResponse);
 
-    @Test
-    void registerUser_shouldThrowExceptionWhenEmailExists() {
+    RegistrationResponse actualResponse = userService.registerUser(request);
 
-        RegistrationRequest request = new RegistrationRequest(
-                "john123",
-                "john@example.com",
-                "Password123",
-                "John",
-                "Smith"
-        );
+    assertNotNull(actualResponse);
+    assertEquals(1L, actualResponse.getId());
+    assertEquals("john123", actualResponse.getUsername());
+    assertEquals("john@example.com", actualResponse.getEmail());
+    assertEquals(Role.OPERATOR, actualResponse.getRole());
 
-        when(userRepository.existsByEmail("john@example.com"))
-                .thenReturn(true);
+    ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
 
-        assertThrows(
-                DuplicateEmailException.class,
-                () -> userService.registerUser(request)
-        );
+    verify(userRepository).save(userCaptor.capture());
 
-        verify(userRepository, never()).save(any(User.class));
+    User savedUser = userCaptor.getValue();
 
-        verify(passwordEncoder, never())
-                .encode(anyString());
+    assertEquals("john123", savedUser.getUsername());
+    assertEquals("john@example.com", savedUser.getEmail());
+    assertEquals("encodedPassword", savedUser.getPassword());
+    assertEquals(Role.OPERATOR, savedUser.getRole());
+    assertTrue(savedUser.isEnabled());
 
-        verifyNoInteractions(userMapper);
-    }
+    assertNotNull(savedUser.getProfile());
 
-    @Test
-    void registerUser_shouldThrowExceptionWhenUsernameExists() {
+    assertEquals("John", savedUser.getProfile().getFirstName());
 
-        RegistrationRequest request = new RegistrationRequest(
-                "john123",
-                "john@example.com",
-                "Password123",
-                "John",
-                "Smith"
-        );
+    assertEquals("Smith", savedUser.getProfile().getLastName());
 
-        when(userRepository.existsByEmail("john@example.com"))
-                .thenReturn(false);
+    assertSame(savedUser, savedUser.getProfile().getUser());
 
-        when(userRepository.existsByUsername("john123"))
-                .thenReturn(true);
+    verify(passwordEncoder).encode("Password123");
+    verify(userMapper).toRegistrationResponse(savedUser);
+  }
 
-        assertThrows(
-                DuplicateUsernameException.class,
-                () -> userService.registerUser(request)
-        );
+  @Test
+  void registerUser_shouldThrowExceptionWhenEmailExists() {
 
-        verify(userRepository, never()).save(any(User.class));
+    RegistrationRequest request =
+        new RegistrationRequest("john123", "john@example.com", "Password123", "John", "Smith");
 
-        verify(passwordEncoder, never())
-                .encode(anyString());
+    when(userRepository.existsByEmail("john@example.com")).thenReturn(true);
 
-        verifyNoInteractions(userMapper);
-    }
+    assertThrows(DuplicateEmailException.class, () -> userService.registerUser(request));
 
-    // ==========================================
-    // USER DELETION TESTS
-    // ==========================================
+    verify(userRepository, never()).save(any(User.class));
 
-    @Test
-    void deleteUser_shouldDeleteUserWhenNoDependenciesExist() {
+    verify(passwordEncoder, never()).encode(anyString());
 
-        User user = new User();
-        user.setId(1L);
+    verifyNoInteractions(userMapper);
+  }
 
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(user));
+  @Test
+  void registerUser_shouldThrowExceptionWhenUsernameExists() {
 
-        when(postRepository.existsByAuthorId(1L))
-                .thenReturn(false);
+    RegistrationRequest request =
+        new RegistrationRequest("john123", "john@example.com", "Password123", "John", "Smith");
 
-        when(commentRepository.existsByAuthorId(1L))
-                .thenReturn(false);
+    when(userRepository.existsByEmail("john@example.com")).thenReturn(false);
 
-        when(postLikeRepository.existsByUserId(1L))
-                .thenReturn(false);
+    when(userRepository.existsByUsername("john123")).thenReturn(true);
 
-        userService.deleteUser(1L);
+    assertThrows(DuplicateUsernameException.class, () -> userService.registerUser(request));
 
-        verify(userRepository).delete(user);
+    verify(userRepository, never()).save(any(User.class));
 
-        verify(postRepository).existsByAuthorId(1L);
-        verify(commentRepository).existsByAuthorId(1L);
-        verify(postLikeRepository).existsByUserId(1L);
-    }
+    verify(passwordEncoder, never()).encode(anyString());
 
-    @Test
-    void deleteUser_shouldRejectDeletionWhenUserHasPosts() {
+    verifyNoInteractions(userMapper);
+  }
 
-        User user = new User();
-        user.setId(1L);
+  // ==========================================
+  // USER DELETION TESTS
+  // ==========================================
 
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(user));
+  @Test
+  void deleteUser_shouldDeleteUserWhenNoDependenciesExist() {
 
-        when(postRepository.existsByAuthorId(1L))
-                .thenReturn(true);
+    User user = new User();
+    user.setId(1L);
 
-        when(commentRepository.existsByAuthorId(1L))
-                .thenReturn(false);
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        when(postLikeRepository.existsByUserId(1L))
-                .thenReturn(false);
+    when(postRepository.existsByAuthorId(1L)).thenReturn(false);
 
-        assertThrows(
-                IllegalStateException.class,
-                () -> userService.deleteUser(1L)
-        );
+    when(commentRepository.existsByAuthorId(1L)).thenReturn(false);
 
-        verify(postRepository).existsByAuthorId(1L);
-        verify(commentRepository).existsByAuthorId(1L);
-        verify(postLikeRepository).existsByUserId(1L);
+    when(postLikeRepository.existsByUserId(1L)).thenReturn(false);
 
-        verify(userRepository, never()).delete(any(User.class));
-    }
+    userService.deleteUser(1L);
 
-    @Test
-    void deleteUser_shouldRejectDeletionWhenUserHasComments() {
+    verify(userRepository).delete(user);
 
-        User user = new User();
-        user.setId(1L);
+    verify(postRepository).existsByAuthorId(1L);
+    verify(commentRepository).existsByAuthorId(1L);
+    verify(postLikeRepository).existsByUserId(1L);
+  }
 
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(user));
+  @Test
+  void deleteUser_shouldRejectDeletionWhenUserHasPosts() {
 
-        when(postRepository.existsByAuthorId(1L))
-                .thenReturn(false);
+    User user = new User();
+    user.setId(1L);
 
-        when(commentRepository.existsByAuthorId(1L))
-                .thenReturn(true);
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        when(postLikeRepository.existsByUserId(1L))
-                .thenReturn(false);
+    when(postRepository.existsByAuthorId(1L)).thenReturn(true);
 
-        assertThrows(
-                IllegalStateException.class,
-                () -> userService.deleteUser(1L)
-        );
+    when(commentRepository.existsByAuthorId(1L)).thenReturn(false);
 
-        verify(postRepository).existsByAuthorId(1L);
-        verify(commentRepository).existsByAuthorId(1L);
-        verify(postLikeRepository).existsByUserId(1L);
+    when(postLikeRepository.existsByUserId(1L)).thenReturn(false);
 
-        verify(userRepository, never()).delete(any(User.class));
-    }
+    assertThrows(IllegalStateException.class, () -> userService.deleteUser(1L));
 
-    @Test
-    void deleteUser_shouldRejectDeletionWhenUserHasLikes() {
+    verify(postRepository).existsByAuthorId(1L);
+    verify(commentRepository).existsByAuthorId(1L);
+    verify(postLikeRepository).existsByUserId(1L);
 
-        User user = new User();
-        user.setId(1L);
+    verify(userRepository, never()).delete(any(User.class));
+  }
 
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(user));
+  @Test
+  void deleteUser_shouldRejectDeletionWhenUserHasComments() {
 
-        when(postRepository.existsByAuthorId(1L))
-                .thenReturn(false);
+    User user = new User();
+    user.setId(1L);
 
-        when(commentRepository.existsByAuthorId(1L))
-                .thenReturn(false);
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        when(postLikeRepository.existsByUserId(1L))
-                .thenReturn(true);
+    when(postRepository.existsByAuthorId(1L)).thenReturn(false);
 
-        assertThrows(
-                IllegalStateException.class,
-                () -> userService.deleteUser(1L)
-        );
+    when(commentRepository.existsByAuthorId(1L)).thenReturn(true);
 
-        verify(userRepository, never()).delete(any(User.class));
+    when(postLikeRepository.existsByUserId(1L)).thenReturn(false);
 
-        verify(postRepository).existsByAuthorId(1L);
-        verify(commentRepository).existsByAuthorId(1L);
-        verify(postLikeRepository).existsByUserId(1L);
-    }
+    assertThrows(IllegalStateException.class, () -> userService.deleteUser(1L));
 
-    @Test
-    void deleteUser_shouldRejectDeletionWhenUserHasMultipleDependencies() {
+    verify(postRepository).existsByAuthorId(1L);
+    verify(commentRepository).existsByAuthorId(1L);
+    verify(postLikeRepository).existsByUserId(1L);
 
-        User user = new User();
-        user.setId(1L);
+    verify(userRepository, never()).delete(any(User.class));
+  }
 
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(user));
+  @Test
+  void deleteUser_shouldRejectDeletionWhenUserHasLikes() {
 
-        when(postRepository.existsByAuthorId(1L))
-                .thenReturn(true);
+    User user = new User();
+    user.setId(1L);
 
-        when(commentRepository.existsByAuthorId(1L))
-                .thenReturn(true);
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        when(postLikeRepository.existsByUserId(1L))
-                .thenReturn(true);
+    when(postRepository.existsByAuthorId(1L)).thenReturn(false);
 
-        assertThrows(
-                IllegalStateException.class,
-                () -> userService.deleteUser(1L)
-        );
+    when(commentRepository.existsByAuthorId(1L)).thenReturn(false);
 
-        verify(postRepository).existsByAuthorId(1L);
-        verify(commentRepository).existsByAuthorId(1L);
-        verify(postLikeRepository).existsByUserId(1L);
+    when(postLikeRepository.existsByUserId(1L)).thenReturn(true);
 
-        verify(userRepository, never()).delete(any(User.class));
-    }
+    assertThrows(IllegalStateException.class, () -> userService.deleteUser(1L));
 
-    @Test
-    void deleteUser_shouldThrowExceptionWhenUserDoesNotExist() {
+    verify(userRepository, never()).delete(any(User.class));
 
-        when(userRepository.findById(99L))
-                .thenReturn(Optional.empty());
+    verify(postRepository).existsByAuthorId(1L);
+    verify(commentRepository).existsByAuthorId(1L);
+    verify(postLikeRepository).existsByUserId(1L);
+  }
 
-        assertThrows(
-                UserNotFoundException.class,
-                () -> userService.deleteUser(99L)
-        );
+  @Test
+  void deleteUser_shouldRejectDeletionWhenUserHasMultipleDependencies() {
 
-        verify(userRepository, never()).delete(any(User.class));
+    User user = new User();
+    user.setId(1L);
 
-        verifyNoInteractions(
-                postRepository,
-                commentRepository,
-                postLikeRepository
-        );
-    }
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-    // ==========================================
-    // USER STATUS TESTS
-    // ==========================================
+    when(postRepository.existsByAuthorId(1L)).thenReturn(true);
 
-    @Test
-    void updateUserStatus_shouldDisableUserSuccessfully() {
+    when(commentRepository.existsByAuthorId(1L)).thenReturn(true);
 
-        User user = new User();
-        user.setId(1L);
-        user.setEnabled(true);
+    when(postLikeRepository.existsByUserId(1L)).thenReturn(true);
 
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(user));
+    assertThrows(IllegalStateException.class, () -> userService.deleteUser(1L));
 
-        userService.updateUserStatus(1L, false);
+    verify(postRepository).existsByAuthorId(1L);
+    verify(commentRepository).existsByAuthorId(1L);
+    verify(postLikeRepository).existsByUserId(1L);
 
-        assertFalse(user.isEnabled());
+    verify(userRepository, never()).delete(any(User.class));
+  }
 
-        verify(userRepository).findById(1L);
-    }
+  @Test
+  void deleteUser_shouldThrowExceptionWhenUserDoesNotExist() {
 
-    @Test
-    void updateUserStatus_shouldEnableUserSuccessfully() {
+    when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
-        User user = new User();
-        user.setId(1L);
-        user.setEnabled(false);
+    assertThrows(UserNotFoundException.class, () -> userService.deleteUser(99L));
 
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(user));
+    verify(userRepository, never()).delete(any(User.class));
 
-        userService.updateUserStatus(1L, true);
+    verifyNoInteractions(postRepository, commentRepository, postLikeRepository);
+  }
 
-        assertTrue(user.isEnabled());
+  // ==========================================
+  // USER STATUS TESTS
+  // ==========================================
 
-        verify(userRepository).findById(1L);
-    }
+  @Test
+  void updateUserStatus_shouldDisableUserSuccessfully() {
 
-    @Test
-    void updateUserStatus_shouldThrowExceptionWhenUserDoesNotExist() {
+    User user = new User();
+    user.setId(1L);
+    user.setEnabled(true);
 
-        when(userRepository.findById(99L))
-                .thenReturn(Optional.empty());
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        assertThrows(
-                UserNotFoundException.class,
-                () -> userService.updateUserStatus(99L, false)
-        );
+    userService.updateUserStatus(1L, false);
 
-        verify(userRepository).findById(99L);
-    }
+    assertFalse(user.isEnabled());
 
-    // ==========================================
-    // USER ROLE TESTS
-    // ==========================================
+    verify(userRepository).findById(1L);
+  }
 
-    @Test
-    void updateUserRole_shouldAssignAdminRoleSuccessfully() {
+  @Test
+  void updateUserStatus_shouldEnableUserSuccessfully() {
 
-        User user = new User();
-        user.setId(1L);
-        user.setRole(Role.OPERATOR);
+    User user = new User();
+    user.setId(1L);
+    user.setEnabled(false);
 
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(user));
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        userService.updateUserRole(1L, Role.ADMIN);
+    userService.updateUserStatus(1L, true);
 
-        assertEquals(Role.ADMIN, user.getRole());
+    assertTrue(user.isEnabled());
 
-        verify(userRepository).findById(1L);
-    }
+    verify(userRepository).findById(1L);
+  }
 
-    @Test
-    void updateUserRole_shouldAssignOperatorRoleSuccessfully() {
+  @Test
+  void updateUserStatus_shouldThrowExceptionWhenUserDoesNotExist() {
 
-        User user = new User();
-        user.setId(1L);
-        user.setRole(Role.ADMIN);
+    when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(user));
+    assertThrows(UserNotFoundException.class, () -> userService.updateUserStatus(99L, false));
 
-        userService.updateUserRole(1L, Role.OPERATOR);
+    verify(userRepository).findById(99L);
+  }
 
-        assertEquals(Role.OPERATOR, user.getRole());
+  // ==========================================
+  // USER ROLE TESTS
+  // ==========================================
 
-        verify(userRepository).findById(1L);
-    }
+  @Test
+  void updateUserRole_shouldAssignAdminRoleSuccessfully() {
 
-    @Test
-    void updateUserRole_shouldThrowExceptionWhenRoleIsNull() {
+    User user = new User();
+    user.setId(1L);
+    user.setRole(Role.OPERATOR);
 
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> userService.updateUserRole(1L, null)
-        );
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        verifyNoInteractions(userRepository);
-    }
+    userService.updateUserRole(1L, Role.ADMIN);
 
-    @Test
-    void updateUserRole_shouldRejectReaderRole() {
+    assertEquals(Role.ADMIN, user.getRole());
 
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> userService.updateUserRole(1L, Role.READER)
-        );
+    verify(userRepository).findById(1L);
+  }
 
-        verifyNoInteractions(userRepository);
-    }
+  @Test
+  void updateUserRole_shouldAssignOperatorRoleSuccessfully() {
 
-    @Test
-    void updateUserRole_shouldThrowExceptionWhenUserDoesNotExist() {
+    User user = new User();
+    user.setId(1L);
+    user.setRole(Role.ADMIN);
 
-        when(userRepository.findById(99L))
-                .thenReturn(Optional.empty());
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        assertThrows(
-                UserNotFoundException.class,
-                () -> userService.updateUserRole(99L, Role.ADMIN)
-        );
+    userService.updateUserRole(1L, Role.OPERATOR);
 
-        verify(userRepository).findById(99L);
-    }
+    assertEquals(Role.OPERATOR, user.getRole());
 
-    // ==========================================
-    // GET USER PROFILE TESTS
-    // ==========================================
+    verify(userRepository).findById(1L);
+  }
 
-    @Test
-    void getUserProfile_shouldReturnExistingProfile() {
+  @Test
+  void updateUserRole_shouldThrowExceptionWhenRoleIsNull() {
 
-        User user = new User();
-        user.setId(1L);
+    assertThrows(IllegalArgumentException.class, () -> userService.updateUserRole(1L, null));
 
-        Profile profile = new Profile();
-        profile.setFirstName("John");
-        profile.setLastName("Smith");
+    verifyNoInteractions(userRepository);
+  }
 
-        user.setProfile(profile);
+  @Test
+  void updateUserRole_shouldRejectReaderRole() {
 
-        ProfileResponse expectedResponse = new ProfileResponse(
-                "John",
-                "Smith",
-                null,
-                null,
-                null
-        );
+    assertThrows(IllegalArgumentException.class, () -> userService.updateUserRole(1L, Role.READER));
 
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(user));
+    verifyNoInteractions(userRepository);
+  }
 
-        when(userMapper.toProfileResponse(profile))
-                .thenReturn(expectedResponse);
+  @Test
+  void updateUserRole_shouldThrowExceptionWhenUserDoesNotExist() {
 
-        ProfileResponse actualResponse =
-                userService.getUserProfile(1L);
+    when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertNotNull(actualResponse);
-        assertEquals("John", actualResponse.getFirstName());
-        assertEquals("Smith", actualResponse.getLastName());
+    assertThrows(UserNotFoundException.class, () -> userService.updateUserRole(99L, Role.ADMIN));
 
-        verify(userRepository).findById(1L);
-        verify(userMapper).toProfileResponse(profile);
-    }
+    verify(userRepository).findById(99L);
+  }
 
-    @Test
-    void getUserProfile_shouldThrowExceptionWhenUserDoesNotExist() {
+  // ==========================================
+  // GET USER PROFILE TESTS
+  // ==========================================
 
-        when(userRepository.findById(99L))
-                .thenReturn(Optional.empty());
+  @Test
+  void getUserProfile_shouldReturnExistingProfile() {
 
-        assertThrows(
-                UserNotFoundException.class,
-                () -> userService.getUserProfile(99L)
-        );
+    User user = new User();
+    user.setId(1L);
 
-        verify(userRepository).findById(99L);
-        verifyNoInteractions(userMapper);
-    }
+    Profile profile = new Profile();
+    profile.setFirstName("John");
+    profile.setLastName("Smith");
 
-    // ==========================================
-    // UPDATE USER PROFILE TESTS
-    // ==========================================
+    user.setProfile(profile);
 
-    @Test
-    void updateUserProfile_shouldUpdateExistingProfile() {
+    ProfileResponse expectedResponse = new ProfileResponse("John", "Smith", null, null, null);
 
-        User user = new User();
-        user.setId(1L);
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        Profile profile = new Profile();
-        profile.setFirstName("Old");
-        profile.setLastName("Name");
+    when(userMapper.toProfileResponse(profile)).thenReturn(expectedResponse);
 
-        user.setProfile(profile);
+    ProfileResponse actualResponse = userService.getUserProfile(1L);
 
-        ProfileUpdateRequest request = new ProfileUpdateRequest(
-                " John ",
-                " Smith ",
-                "Updated profile",
-                "https://example.com/photo.jpg",
-                LocalDate.of(2000, 5, 15)
-        );
+    assertNotNull(actualResponse);
+    assertEquals("John", actualResponse.getFirstName());
+    assertEquals("Smith", actualResponse.getLastName());
 
-        ProfileResponse expectedResponse = new ProfileResponse(
-                "John",
-                "Smith",
-                "Updated profile",
-                "https://example.com/photo.jpg",
-                LocalDate.of(2000, 5, 15)
-        );
+    verify(userRepository).findById(1L);
+    verify(userMapper).toProfileResponse(profile);
+  }
 
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(user));
+  @Test
+  void getUserProfile_shouldThrowExceptionWhenUserDoesNotExist() {
 
-        when(userMapper.toProfileResponse(profile))
-                .thenReturn(expectedResponse);
+    when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
-        ProfileResponse actualResponse =
-                userService.updateUserProfile(1L, request);
+    assertThrows(UserNotFoundException.class, () -> userService.getUserProfile(99L));
 
-        assertNotNull(actualResponse);
+    verify(userRepository).findById(99L);
+    verifyNoInteractions(userMapper);
+  }
 
-        assertEquals("John", profile.getFirstName());
-        assertEquals("Smith", profile.getLastName());
-        assertEquals("Updated profile", profile.getBio());
+  // ==========================================
+  // UPDATE USER PROFILE TESTS
+  // ==========================================
 
-        assertEquals(
-                "https://example.com/photo.jpg",
-                profile.getProfilePictureUrl()
-        );
+  @Test
+  void updateUserProfile_shouldUpdateExistingProfile() {
 
-        assertEquals(
-                LocalDate.of(2000, 5, 15),
-                profile.getDateOfBirth()
-        );
+    User user = new User();
+    user.setId(1L);
 
-        assertSame(profile, user.getProfile());
-        assertSame(user, profile.getUser());
+    Profile profile = new Profile();
+    profile.setFirstName("Old");
+    profile.setLastName("Name");
 
-        assertEquals("John", actualResponse.getFirstName());
-        assertEquals("Smith", actualResponse.getLastName());
+    user.setProfile(profile);
 
-        verify(userRepository).findById(1L);
-        verify(userMapper).toProfileResponse(profile);
-    }
+    ProfileUpdateRequest request =
+        new ProfileUpdateRequest(
+            " John ",
+            " Smith ",
+            "Updated profile",
+            "https://example.com/photo.jpg",
+            LocalDate.of(2000, 5, 15));
 
-    @Test
-    void updateUserProfile_shouldCreateProfileWhenNoneExists() {
+    ProfileResponse expectedResponse =
+        new ProfileResponse(
+            "John",
+            "Smith",
+            "Updated profile",
+            "https://example.com/photo.jpg",
+            LocalDate.of(2000, 5, 15));
 
-        User user = new User();
-        user.setId(1L);
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        ProfileUpdateRequest request = new ProfileUpdateRequest(
-                "Jane",
-                "Doe",
-                "New profile",
-                null,
-                null
-        );
+    when(userMapper.toProfileResponse(profile)).thenReturn(expectedResponse);
 
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(user));
+    ProfileResponse actualResponse = userService.updateUserProfile(1L, request);
 
-        when(userMapper.toProfileResponse(any(Profile.class)))
-                .thenAnswer(invocation -> {
-                    Profile profile = invocation.getArgument(0);
+    assertNotNull(actualResponse);
 
-                    return new ProfileResponse(
-                            profile.getFirstName(),
-                            profile.getLastName(),
-                            profile.getBio(),
-                            profile.getProfilePictureUrl(),
-                            profile.getDateOfBirth()
-                    );
-                });
+    assertEquals("John", profile.getFirstName());
+    assertEquals("Smith", profile.getLastName());
+    assertEquals("Updated profile", profile.getBio());
 
-        ProfileResponse actualResponse =
-                userService.updateUserProfile(1L, request);
+    assertEquals("https://example.com/photo.jpg", profile.getProfilePictureUrl());
 
-        assertNotNull(actualResponse);
-        assertNotNull(user.getProfile());
+    assertEquals(LocalDate.of(2000, 5, 15), profile.getDateOfBirth());
 
-        assertEquals(
-                "Jane",
-                user.getProfile().getFirstName()
-        );
+    assertSame(profile, user.getProfile());
+    assertSame(user, profile.getUser());
 
-        assertEquals(
-                "Doe",
-                user.getProfile().getLastName()
-        );
+    assertEquals("John", actualResponse.getFirstName());
+    assertEquals("Smith", actualResponse.getLastName());
 
-        assertEquals(
-                "New profile",
-                user.getProfile().getBio()
-        );
+    verify(userRepository).findById(1L);
+    verify(userMapper).toProfileResponse(profile);
+  }
 
-        assertSame(user, user.getProfile().getUser());
+  @Test
+  void updateUserProfile_shouldCreateProfileWhenNoneExists() {
 
-        assertEquals("Jane", actualResponse.getFirstName());
-        assertEquals("Doe", actualResponse.getLastName());
+    User user = new User();
+    user.setId(1L);
 
-        verify(userMapper).toProfileResponse(user.getProfile());
-    }
+    ProfileUpdateRequest request =
+        new ProfileUpdateRequest("Jane", "Doe", "New profile", null, null);
 
-    @Test
-    void updateUserProfile_shouldThrowExceptionWhenUserDoesNotExist() {
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        ProfileUpdateRequest request = new ProfileUpdateRequest(
-                "Jane",
-                "Doe",
-                "New profile",
-                null,
-                null
-        );
+    when(userMapper.toProfileResponse(any(Profile.class)))
+        .thenAnswer(
+            invocation -> {
+              Profile profile = invocation.getArgument(0);
 
-        when(userRepository.findById(99L))
-                .thenReturn(Optional.empty());
+              return new ProfileResponse(
+                  profile.getFirstName(),
+                  profile.getLastName(),
+                  profile.getBio(),
+                  profile.getProfilePictureUrl(),
+                  profile.getDateOfBirth());
+            });
 
-        assertThrows(
-                UserNotFoundException.class,
-                () -> userService.updateUserProfile(99L, request)
-        );
+    ProfileResponse actualResponse = userService.updateUserProfile(1L, request);
 
-        verify(userRepository).findById(99L);
-        verifyNoInteractions(userMapper);
-    }
+    assertNotNull(actualResponse);
+    assertNotNull(user.getProfile());
 
-    // ==========================================
-    // GET MY PROFILE TESTS
-    // ==========================================
+    assertEquals("Jane", user.getProfile().getFirstName());
 
-    @Test
-    void getMyProfile_shouldNormalizeEmail() {
+    assertEquals("Doe", user.getProfile().getLastName());
 
-        User user = new User();
-        user.setEmail("john@example.com");
+    assertEquals("New profile", user.getProfile().getBio());
 
-        Profile profile = new Profile();
-        profile.setFirstName("John");
-        profile.setLastName("Smith");
+    assertSame(user, user.getProfile().getUser());
 
-        user.setProfile(profile);
+    assertEquals("Jane", actualResponse.getFirstName());
+    assertEquals("Doe", actualResponse.getLastName());
 
-        ProfileResponse expectedResponse = new ProfileResponse(
-                "John",
-                "Smith",
-                null,
-                null,
-                null
-        );
+    verify(userMapper).toProfileResponse(user.getProfile());
+  }
 
-        when(userRepository.findByEmail("john@example.com"))
-                .thenReturn(Optional.of(user));
+  @Test
+  void updateUserProfile_shouldThrowExceptionWhenUserDoesNotExist() {
 
-        when(userMapper.toProfileResponse(profile))
-                .thenReturn(expectedResponse);
+    ProfileUpdateRequest request =
+        new ProfileUpdateRequest("Jane", "Doe", "New profile", null, null);
 
-        ProfileResponse actualResponse =
-                userService.getMyProfile(" JOHN@EXAMPLE.COM ");
+    when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertNotNull(actualResponse);
-        assertEquals("John", actualResponse.getFirstName());
-        assertEquals("Smith", actualResponse.getLastName());
+    assertThrows(UserNotFoundException.class, () -> userService.updateUserProfile(99L, request));
 
-        verify(userRepository).findByEmail("john@example.com");
-        verify(userMapper).toProfileResponse(profile);
-    }
+    verify(userRepository).findById(99L);
+    verifyNoInteractions(userMapper);
+  }
 
-    @Test
-    void getMyProfile_shouldThrowExceptionWhenUserDoesNotExist() {
+  // ==========================================
+  // GET MY PROFILE TESTS
+  // ==========================================
 
-        when(userRepository.findByEmail("unknown@example.com"))
-                .thenReturn(Optional.empty());
+  @Test
+  void getMyProfile_shouldNormalizeEmail() {
 
-        assertThrows(
-                UserNotFoundException.class,
-                () -> userService.getMyProfile("unknown@example.com")
-        );
+    User user = new User();
+    user.setEmail("john@example.com");
 
-        verify(userRepository).findByEmail("unknown@example.com");
-        verifyNoInteractions(userMapper);
-    }
+    Profile profile = new Profile();
+    profile.setFirstName("John");
+    profile.setLastName("Smith");
 
-    // ==========================================
-    // UPDATE MY PROFILE TESTS
-    // ==========================================
+    user.setProfile(profile);
 
-    @Test
-    void updateMyProfile_shouldNormalizeEmailAndUpdateProfile() {
+    ProfileResponse expectedResponse = new ProfileResponse("John", "Smith", null, null, null);
 
-        User user = new User();
-        user.setEmail("john@example.com");
+    when(userRepository.findByEmail("john@example.com")).thenReturn(Optional.of(user));
 
-        Profile profile = new Profile();
-        profile.setFirstName("Old");
-        profile.setLastName("Name");
+    when(userMapper.toProfileResponse(profile)).thenReturn(expectedResponse);
 
-        user.setProfile(profile);
+    ProfileResponse actualResponse = userService.getMyProfile(" JOHN@EXAMPLE.COM ");
 
-        ProfileUpdateRequest request = new ProfileUpdateRequest(
-                "John",
-                "Smith",
-                "My updated bio",
-                null,
-                null
-        );
+    assertNotNull(actualResponse);
+    assertEquals("John", actualResponse.getFirstName());
+    assertEquals("Smith", actualResponse.getLastName());
 
-        when(userRepository.findByEmail("john@example.com"))
-                .thenReturn(Optional.of(user));
+    verify(userRepository).findByEmail("john@example.com");
+    verify(userMapper).toProfileResponse(profile);
+  }
 
-        when(userMapper.toProfileResponse(profile))
-                .thenAnswer(invocation -> new ProfileResponse(
-                        profile.getFirstName(),
-                        profile.getLastName(),
-                        profile.getBio(),
-                        profile.getProfilePictureUrl(),
-                        profile.getDateOfBirth()
-                ));
+  @Test
+  void getMyProfile_shouldThrowExceptionWhenUserDoesNotExist() {
 
-        ProfileResponse actualResponse =
-                userService.updateMyProfile(
-                        " JOHN@EXAMPLE.COM ",
-                        request
-                );
+    when(userRepository.findByEmail("unknown@example.com")).thenReturn(Optional.empty());
 
-        assertNotNull(actualResponse);
+    assertThrows(
+        UserNotFoundException.class, () -> userService.getMyProfile("unknown@example.com"));
 
-        assertEquals("John", profile.getFirstName());
-        assertEquals("Smith", profile.getLastName());
-        assertEquals("My updated bio", profile.getBio());
+    verify(userRepository).findByEmail("unknown@example.com");
+    verifyNoInteractions(userMapper);
+  }
 
-        assertEquals("John", actualResponse.getFirstName());
+  // ==========================================
+  // UPDATE MY PROFILE TESTS
+  // ==========================================
 
-        verify(userRepository).findByEmail("john@example.com");
-        verify(userMapper).toProfileResponse(profile);
-    }
+  @Test
+  void updateMyProfile_shouldNormalizeEmailAndUpdateProfile() {
 
-    @Test
-    void updateMyProfile_shouldCreateProfileWhenNoneExists() {
+    User user = new User();
+    user.setEmail("john@example.com");
 
-        User user = new User();
-        user.setEmail("jane@example.com");
+    Profile profile = new Profile();
+    profile.setFirstName("Old");
+    profile.setLastName("Name");
 
-        ProfileUpdateRequest request = new ProfileUpdateRequest(
-                "Jane",
-                "Doe",
-                "New bio",
-                null,
-                null
-        );
+    user.setProfile(profile);
 
-        when(userRepository.findByEmail("jane@example.com"))
-                .thenReturn(Optional.of(user));
+    ProfileUpdateRequest request =
+        new ProfileUpdateRequest("John", "Smith", "My updated bio", null, null);
 
-        when(userMapper.toProfileResponse(any(Profile.class)))
-                .thenAnswer(invocation -> {
-                    Profile profile = invocation.getArgument(0);
+    when(userRepository.findByEmail("john@example.com")).thenReturn(Optional.of(user));
 
-                    return new ProfileResponse(
-                            profile.getFirstName(),
-                            profile.getLastName(),
-                            profile.getBio(),
-                            profile.getProfilePictureUrl(),
-                            profile.getDateOfBirth()
-                    );
-                });
-
-        ProfileResponse actualResponse =
-                userService.updateMyProfile(
-                        "jane@example.com",
-                        request
-                );
-
-        assertNotNull(actualResponse);
-        assertNotNull(user.getProfile());
-
-        assertEquals("Jane", user.getProfile().getFirstName());
-        assertEquals("Doe", user.getProfile().getLastName());
-
-        assertSame(user, user.getProfile().getUser());
-
-        assertEquals("Jane", actualResponse.getFirstName());
-
-        verify(userMapper).toProfileResponse(user.getProfile());
-    }
-
-    @Test
-    void updateMyProfile_shouldThrowExceptionWhenUserDoesNotExist() {
-
-        ProfileUpdateRequest request = new ProfileUpdateRequest(
-                "Jane",
-                "Doe",
-                "New bio",
-                null,
-                null
-        );
-
-        when(userRepository.findByEmail("unknown@example.com"))
-                .thenReturn(Optional.empty());
-
-        assertThrows(
-                UserNotFoundException.class,
-                () -> userService.updateMyProfile(
-                        "unknown@example.com",
-                        request
-                )
-        );
-
-        verify(userRepository).findByEmail("unknown@example.com");
-        verifyNoInteractions(userMapper);
-    }
-
-    @Test
-    void getAllUsers_shouldReturnAllUsers() {
-
-        User user = new User();
-        user.setId(1L);
-        user.setUsername("john123");
-
-        UserResponse expectedResponse = mock(UserResponse.class);
-
-        when(userRepository.findAll())
-                .thenReturn(List.of(user));
-
-        when(userMapper.toUserResponse(user))
-                .thenReturn(expectedResponse);
-
-        List<UserResponse> actualResponse =
-                userService.getAllUsers();
-
-        assertEquals(1, actualResponse.size());
-        assertSame(expectedResponse, actualResponse.get(0));
-
-        verify(userRepository).findAll();
-        verify(userMapper).toUserResponse(user);
-    }
-
-    @Test
-    void getUserById_shouldReturnUserSuccessfully() {
-
-        User user = new User();
-        user.setId(1L);
-
-        UserResponse expectedResponse = mock(UserResponse.class);
-
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(user));
-
-        when(userMapper.toUserResponse(user))
-                .thenReturn(expectedResponse);
-
-        UserResponse actualResponse =
-                userService.getUserById(1L);
-
-        assertSame(expectedResponse, actualResponse);
-
-        verify(userRepository).findById(1L);
-        verify(userMapper).toUserResponse(user);
-    }
-
-    @Test
-    void getUserById_shouldThrowExceptionWhenUserDoesNotExist() {
-
-        when(userRepository.findById(99L))
-                .thenReturn(Optional.empty());
-
-        assertThrows(
-                UserNotFoundException.class,
-                () -> userService.getUserById(99L)
-        );
-
-        verifyNoInteractions(userMapper);
-    }
-
-    @Test
-    void getCurrentUser_shouldReturnCurrentUserSuccessfully() {
-
-        User user = new User();
-        user.setEmail("john@example.com");
-
-        CurrentUserResponse expectedResponse =
-                mock(CurrentUserResponse.class);
-
-        when(userRepository.findByEmail("john@example.com"))
-                .thenReturn(Optional.of(user));
-
-        when(userMapper.toCurrentUserResponse(user))
-                .thenReturn(expectedResponse);
-
-        CurrentUserResponse actualResponse =
-                userService.getCurrentUser(" JOHN@EXAMPLE.COM ");
-
-        assertSame(expectedResponse, actualResponse);
-
-        verify(userRepository).findByEmail("john@example.com");
-        verify(userMapper).toCurrentUserResponse(user);
-    }
-
-    @Test
-    void getCurrentUser_shouldThrowExceptionWhenUserDoesNotExist() {
-
-        when(userRepository.findByEmail("unknown@example.com"))
-                .thenReturn(Optional.empty());
-
-        assertThrows(
-                UserNotFoundException.class,
-                () -> userService.getCurrentUser(
-                        "unknown@example.com"
-                )
-        );
-
-        verifyNoInteractions(userMapper);
-    }
-
-    @Test
-    void getRandomUsers_shouldReturnEmptyListWhenLimitIsZero() {
-
-        List<UserSuggestionResponse> result =
-                userService.getRandomUsers("john@example.com", 0);
-
-        assertTrue(result.isEmpty());
-
-        verifyNoInteractions(userRepository);
-        verifyNoInteractions(userMapper);
-    }
-
-    @Test
-    void getRandomUsers_shouldReturnEmptyListWhenLimitIsNegative() {
-
-        List<UserSuggestionResponse> result =
-                userService.getRandomUsers("john@example.com", -5);
-
-        assertTrue(result.isEmpty());
-
-        verifyNoInteractions(userRepository);
-        verifyNoInteractions(userMapper);
-    }
-
-    @Test
-    void getRandomUsers_shouldLimitMaximumResultsToTwenty() {
-
-        when(userRepository.findRandomUsers(
-                "john@example.com",
-                20
-        )).thenReturn(List.of());
-
-        List<UserSuggestionResponse> result =
-                userService.getRandomUsers(
-                        " JOHN@EXAMPLE.COM ",
-                        50
-                );
-
-        assertNotNull(result);
-        assertTrue(result.isEmpty());
-
-        verify(userRepository).findRandomUsers(
-                "john@example.com",
-                20
-        );
-    }
-
-    @Test
-    void getRandomUsers_shouldReturnSuggestionsSuccessfully() {
-
-        User user = new User();
-        user.setId(2L);
-        user.setUsername("jane123");
-
-        UserSuggestionResponse expectedResponse =
-                mock(UserSuggestionResponse.class);
-
-        when(userRepository.findRandomUsers(
-                "john@example.com",
-                5
-        )).thenReturn(List.of(user));
-
-        when(userMapper.toUserSuggestionResponse(user))
-                .thenReturn(expectedResponse);
-
-        List<UserSuggestionResponse> result =
-                userService.getRandomUsers(
-                        "john@example.com",
-                        5
-                );
-
-        assertEquals(1, result.size());
-        assertSame(expectedResponse, result.get(0));
-
-        verify(userRepository).findRandomUsers(
-                "john@example.com",
-                5
-        );
-
-        verify(userMapper).toUserSuggestionResponse(user);
-    }
-
-    @Test
-    void getPublicUserProfile_shouldReturnPublicProfileSuccessfully() {
-
-        User user = new User();
-        user.setId(1L);
-        user.setUsername("john123");
-
-        Profile profile = new Profile();
-        profile.setFirstName("John");
-        profile.setLastName("Smith");
-
-        user.setProfile(profile);
-
-        ProfileResponse profileResponse =
+    when(userMapper.toProfileResponse(profile))
+        .thenAnswer(
+            invocation ->
                 new ProfileResponse(
-                        "John",
-                        "Smith",
-                        null,
-                        null,
-                        null
-                );
+                    profile.getFirstName(),
+                    profile.getLastName(),
+                    profile.getBio(),
+                    profile.getProfilePictureUrl(),
+                    profile.getDateOfBirth()));
 
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(user));
+    ProfileResponse actualResponse = userService.updateMyProfile(" JOHN@EXAMPLE.COM ", request);
 
-        when(userMapper.toProfileResponse(profile))
-                .thenReturn(profileResponse);
+    assertNotNull(actualResponse);
 
-        PublicProfileResponse result =
-                userService.getPublicUserProfile(1L);
+    assertEquals("John", profile.getFirstName());
+    assertEquals("Smith", profile.getLastName());
+    assertEquals("My updated bio", profile.getBio());
 
-        assertNotNull(result);
-        assertEquals("john123", result.getUsername());
-        assertEquals("John", result.getProfile().getFirstName());
+    assertEquals("John", actualResponse.getFirstName());
 
-        verify(userRepository).findById(1L);
-        verify(userMapper).toProfileResponse(profile);
-    }
+    verify(userRepository).findByEmail("john@example.com");
+    verify(userMapper).toProfileResponse(profile);
+  }
 
-    @Test
-    void getPublicUserProfile_shouldThrowExceptionWhenProfileDoesNotExist() {
+  @Test
+  void updateMyProfile_shouldCreateProfileWhenNoneExists() {
 
-        User user = new User();
-        user.setId(1L);
-        user.setUsername("john123");
+    User user = new User();
+    user.setEmail("jane@example.com");
 
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(user));
+    ProfileUpdateRequest request = new ProfileUpdateRequest("Jane", "Doe", "New bio", null, null);
 
-        assertThrows(
-                UserNotFoundException.class,
-                () -> userService.getPublicUserProfile(1L)
-        );
+    when(userRepository.findByEmail("jane@example.com")).thenReturn(Optional.of(user));
 
-        verifyNoInteractions(userMapper);
-    }
+    when(userMapper.toProfileResponse(any(Profile.class)))
+        .thenAnswer(
+            invocation -> {
+              Profile profile = invocation.getArgument(0);
+
+              return new ProfileResponse(
+                  profile.getFirstName(),
+                  profile.getLastName(),
+                  profile.getBio(),
+                  profile.getProfilePictureUrl(),
+                  profile.getDateOfBirth());
+            });
+
+    ProfileResponse actualResponse = userService.updateMyProfile("jane@example.com", request);
+
+    assertNotNull(actualResponse);
+    assertNotNull(user.getProfile());
+
+    assertEquals("Jane", user.getProfile().getFirstName());
+    assertEquals("Doe", user.getProfile().getLastName());
+
+    assertSame(user, user.getProfile().getUser());
+
+    assertEquals("Jane", actualResponse.getFirstName());
+
+    verify(userMapper).toProfileResponse(user.getProfile());
+  }
+
+  @Test
+  void updateMyProfile_shouldThrowExceptionWhenUserDoesNotExist() {
+
+    ProfileUpdateRequest request = new ProfileUpdateRequest("Jane", "Doe", "New bio", null, null);
+
+    when(userRepository.findByEmail("unknown@example.com")).thenReturn(Optional.empty());
+
+    assertThrows(
+        UserNotFoundException.class,
+        () -> userService.updateMyProfile("unknown@example.com", request));
+
+    verify(userRepository).findByEmail("unknown@example.com");
+    verifyNoInteractions(userMapper);
+  }
+
+  @Test
+  void getAllUsers_shouldReturnAllUsers() {
+
+    User user = new User();
+    user.setId(1L);
+    user.setUsername("john123");
+
+    UserResponse expectedResponse = mock(UserResponse.class);
+
+    when(userRepository.findAll()).thenReturn(List.of(user));
+
+    when(userMapper.toUserResponse(user)).thenReturn(expectedResponse);
+
+    List<UserResponse> actualResponse = userService.getAllUsers();
+
+    assertEquals(1, actualResponse.size());
+    assertSame(expectedResponse, actualResponse.get(0));
+
+    verify(userRepository).findAll();
+    verify(userMapper).toUserResponse(user);
+  }
+
+  @Test
+  void getUserById_shouldReturnUserSuccessfully() {
+
+    User user = new User();
+    user.setId(1L);
+
+    UserResponse expectedResponse = mock(UserResponse.class);
+
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+    when(userMapper.toUserResponse(user)).thenReturn(expectedResponse);
+
+    UserResponse actualResponse = userService.getUserById(1L);
+
+    assertSame(expectedResponse, actualResponse);
+
+    verify(userRepository).findById(1L);
+    verify(userMapper).toUserResponse(user);
+  }
+
+  @Test
+  void getUserById_shouldThrowExceptionWhenUserDoesNotExist() {
+
+    when(userRepository.findById(99L)).thenReturn(Optional.empty());
+
+    assertThrows(UserNotFoundException.class, () -> userService.getUserById(99L));
+
+    verifyNoInteractions(userMapper);
+  }
+
+  @Test
+  void getCurrentUser_shouldReturnCurrentUserSuccessfully() {
+
+    User user = new User();
+    user.setEmail("john@example.com");
+
+    CurrentUserResponse expectedResponse = mock(CurrentUserResponse.class);
+
+    when(userRepository.findByEmail("john@example.com")).thenReturn(Optional.of(user));
+
+    when(userMapper.toCurrentUserResponse(user)).thenReturn(expectedResponse);
+
+    CurrentUserResponse actualResponse = userService.getCurrentUser(" JOHN@EXAMPLE.COM ");
+
+    assertSame(expectedResponse, actualResponse);
+
+    verify(userRepository).findByEmail("john@example.com");
+    verify(userMapper).toCurrentUserResponse(user);
+  }
+
+  @Test
+  void getCurrentUser_shouldThrowExceptionWhenUserDoesNotExist() {
+
+    when(userRepository.findByEmail("unknown@example.com")).thenReturn(Optional.empty());
+
+    assertThrows(
+        UserNotFoundException.class, () -> userService.getCurrentUser("unknown@example.com"));
+
+    verifyNoInteractions(userMapper);
+  }
+
+  @Test
+  void getRandomUsers_shouldReturnEmptyListWhenLimitIsZero() {
+
+    List<UserSuggestionResponse> result = userService.getRandomUsers("john@example.com", 0);
+
+    assertTrue(result.isEmpty());
+
+    verifyNoInteractions(userRepository);
+    verifyNoInteractions(userMapper);
+  }
+
+  @Test
+  void getRandomUsers_shouldReturnEmptyListWhenLimitIsNegative() {
+
+    List<UserSuggestionResponse> result = userService.getRandomUsers("john@example.com", -5);
+
+    assertTrue(result.isEmpty());
+
+    verifyNoInteractions(userRepository);
+    verifyNoInteractions(userMapper);
+  }
+
+  @Test
+  void getRandomUsers_shouldLimitMaximumResultsToTwenty() {
+
+    when(userRepository.findRandomUsers("john@example.com", 20)).thenReturn(List.of());
+
+    List<UserSuggestionResponse> result = userService.getRandomUsers(" JOHN@EXAMPLE.COM ", 50);
+
+    assertNotNull(result);
+    assertTrue(result.isEmpty());
+
+    verify(userRepository).findRandomUsers("john@example.com", 20);
+  }
+
+  @Test
+  void getRandomUsers_shouldReturnSuggestionsSuccessfully() {
+
+    User user = new User();
+    user.setId(2L);
+    user.setUsername("jane123");
+
+    UserSuggestionResponse expectedResponse = mock(UserSuggestionResponse.class);
+
+    when(userRepository.findRandomUsers("john@example.com", 5)).thenReturn(List.of(user));
+
+    when(userMapper.toUserSuggestionResponse(user)).thenReturn(expectedResponse);
+
+    List<UserSuggestionResponse> result = userService.getRandomUsers("john@example.com", 5);
+
+    assertEquals(1, result.size());
+    assertSame(expectedResponse, result.get(0));
+
+    verify(userRepository).findRandomUsers("john@example.com", 5);
+
+    verify(userMapper).toUserSuggestionResponse(user);
+  }
+
+  @Test
+  void getPublicUserProfile_shouldReturnPublicProfileSuccessfully() {
+
+    User user = new User();
+    user.setId(1L);
+    user.setUsername("john123");
+
+    Profile profile = new Profile();
+    profile.setFirstName("John");
+    profile.setLastName("Smith");
+
+    user.setProfile(profile);
+
+    ProfileResponse profileResponse = new ProfileResponse("John", "Smith", null, null, null);
+
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+    when(userMapper.toProfileResponse(profile)).thenReturn(profileResponse);
+
+    PublicProfileResponse result = userService.getPublicUserProfile(1L);
+
+    assertNotNull(result);
+    assertEquals("john123", result.getUsername());
+    assertEquals("John", result.getProfile().getFirstName());
+
+    verify(userRepository).findById(1L);
+    verify(userMapper).toProfileResponse(profile);
+  }
+
+  @Test
+  void getPublicUserProfile_shouldThrowExceptionWhenProfileDoesNotExist() {
+
+    User user = new User();
+    user.setId(1L);
+    user.setUsername("john123");
+
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+    assertThrows(UserNotFoundException.class, () -> userService.getPublicUserProfile(1L));
+
+    verifyNoInteractions(userMapper);
+  }
 }
