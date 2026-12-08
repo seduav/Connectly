@@ -18,85 +18,72 @@ import { ROUTES } from '../../constants/routeConstants';
 import { CONFIRM_MESSAGES } from '../../constants/messages';
 
 function DashboardLayout() {
-    const { user, logout } = useAuth();
-    const { darkMode, setDarkMode } = useTheme();
-    const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const { darkMode, setDarkMode } = useTheme();
+  const navigate = useNavigate();
 
-    const [showCreatePost, setShowCreatePost] = useState(false);
+  const [showCreatePost, setShowCreatePost] = useState(false);
 
-    const {
-        posts,
-        loading,
-        error,
-        fetchPosts,
-    } = usePosts();
+  const { posts, loading, error, fetchPosts } = usePosts();
 
-    const { suggestions } = useSuggestions();
+  const { suggestions } = useSuggestions();
 
-    function handleLogout() {
-        if (window.confirm(CONFIRM_MESSAGES.LOGOUT)) {
-            logout();
-        }
+  function handleLogout() {
+    if (window.confirm(CONFIRM_MESSAGES.LOGOUT)) {
+      logout();
     }
+  }
 
-    async function handlePostCreated() {
-        await fetchPosts();
-        setShowCreatePost(false);
-        navigate(ROUTES.HOME);
-    }
+  async function handlePostCreated() {
+    await fetchPosts();
+    setShowCreatePost(false);
+    navigate(ROUTES.HOME);
+  }
 
-    return (
-        <div className={`app-shell ${darkMode ? 'dark-theme' : 'light-theme'}`}>
-            <Sidebar
-                user={user}
-                darkMode={darkMode}
-                setDarkMode={setDarkMode}
-                onLogout={handleLogout}
-                onCreatePost={() => setShowCreatePost(true)}
+  return (
+    <div className={`app-shell ${darkMode ? 'dark-theme' : 'light-theme'}`}>
+      <Sidebar
+        user={user}
+        darkMode={darkMode}
+        setDarkMode={setDarkMode}
+        onLogout={handleLogout}
+        onCreatePost={() => setShowCreatePost(true)}
+      />
+
+      <main className="main-content">
+        <MobileHeader darkMode={darkMode} setDarkMode={setDarkMode} />
+
+        <div className="content-layout">
+          <div className="feed-column">
+            <Outlet
+              context={{
+                user,
+                posts,
+                loading,
+                error,
+                fetchPosts,
+                suggestions,
+                darkMode,
+                setDarkMode,
+                onCreatePost: () => setShowCreatePost(true),
+              }}
             />
+          </div>
 
-            <main className="main-content">
-                <MobileHeader
-                    darkMode={darkMode}
-                    setDarkMode={setDarkMode}
-                />
-
-                <div className="content-layout">
-                    <div className="feed-column">
-                        <Outlet
-                            context={{
-                                user,
-                                posts,
-                                loading,
-                                error,
-                                fetchPosts,
-                                suggestions,
-                                darkMode,
-                                setDarkMode,
-                                onCreatePost: () => setShowCreatePost(true),
-                            }}
-                        />
-                    </div>
-
-                    <RightSidebar
-                        user={user}
-                        suggestions={suggestions}
-                    />
-                </div>
-            </main>
-
-            <MobileNavigation
-                onCreatePost={() => setShowCreatePost(true)}
-            />
-
-            {showCreatePost && (
-                <CreatePostModal
-                    onClose={() => setShowCreatePost(false)}
-                    onPostCreated={handlePostCreated}
-                />
-            )}
+          <RightSidebar user={user} suggestions={suggestions} />
         </div>
-    );
+      </main>
+
+      <MobileNavigation onCreatePost={() => setShowCreatePost(true)} />
+
+      {showCreatePost && (
+        <CreatePostModal
+          onClose={() => setShowCreatePost(false)}
+          onPostCreated={handlePostCreated}
+        />
+      )}
+    </div>
+  );
 }
 
 export default DashboardLayout;

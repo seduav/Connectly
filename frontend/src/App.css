@@ -19,7 +19,9 @@
   min-height: 100vh;
   color: var(--text);
   background: var(--background);
-  transition: background 0.25s, color 0.25s;
+  transition:
+    background 0.25s,
+    color 0.25s;
 }
 
 .app-shell.dark-theme {
@@ -179,7 +181,9 @@
 
 .logout-button {
   color: #dc6262;
-  transition: background 0.2s ease, color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
 }
 
 .logout-button:hover {
@@ -609,7 +613,9 @@
   font-size: 24px;
   line-height: 1;
   cursor: pointer;
-  transition: color 0.2s, transform 0.2s;
+  transition:
+    color 0.2s,
+    transform 0.2s;
 }
 
 .action-button:hover {
@@ -658,7 +664,9 @@
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
+  transition:
+    background 0.2s,
+    color 0.2s;
 }
 
 .post-action-item:hover {
@@ -1205,7 +1213,9 @@
   color: var(--text-secondary);
   font-size: 22px;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
+  transition:
+    background 0.2s,
+    color 0.2s;
 }
 
 .more-button:hover {
@@ -1663,7 +1673,6 @@
 ========================================= */
 
 @media (max-width: 600px) {
-
   /* Mobile header */
 
   .sidebar {

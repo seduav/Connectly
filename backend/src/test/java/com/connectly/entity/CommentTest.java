@@ -1,93 +1,92 @@
 package com.connectly.entity;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.LocalDateTime;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 class CommentTest {
 
-    @Test
-    void shouldInitializeTimestampsOnCreate() {
-        Comment comment = new Comment();
+  @Test
+  void shouldInitializeTimestampsOnCreate() {
+    Comment comment = new Comment();
 
-        LocalDateTime before = LocalDateTime.now();
+    LocalDateTime before = LocalDateTime.now();
 
-        comment.onCreate();
+    comment.onCreate();
 
-        LocalDateTime after = LocalDateTime.now();
+    LocalDateTime after = LocalDateTime.now();
 
-        assertNotNull(comment.getCreatedAt());
-        assertNotNull(comment.getUpdatedAt());
+    assertNotNull(comment.getCreatedAt());
+    assertNotNull(comment.getUpdatedAt());
 
-        assertEquals(comment.getCreatedAt(), comment.getUpdatedAt());
+    assertEquals(comment.getCreatedAt(), comment.getUpdatedAt());
 
-        assertFalse(comment.getCreatedAt().isBefore(before));
-        assertFalse(comment.getCreatedAt().isAfter(after));
-    }
+    assertFalse(comment.getCreatedAt().isBefore(before));
+    assertFalse(comment.getCreatedAt().isAfter(after));
+  }
 
-    @Test
-    void shouldUpdateUpdatedAtOnUpdate() {
-        Comment comment = new Comment();
+  @Test
+  void shouldUpdateUpdatedAtOnUpdate() {
+    Comment comment = new Comment();
 
-        comment.onCreate();
+    comment.onCreate();
 
-        LocalDateTime originalCreatedAt = comment.getCreatedAt();
+    LocalDateTime originalCreatedAt = comment.getCreatedAt();
 
-        comment.onUpdate();
+    comment.onUpdate();
 
-        assertEquals(originalCreatedAt, comment.getCreatedAt());
-        assertNotNull(comment.getUpdatedAt());
-    }
+    assertEquals(originalCreatedAt, comment.getCreatedAt());
+    assertNotNull(comment.getUpdatedAt());
+  }
 
-    @Test
-    void shouldAllowSettingAuthor() {
-        Comment comment = new Comment();
-        User user = new User();
+  @Test
+  void shouldAllowSettingAuthor() {
+    Comment comment = new Comment();
+    User user = new User();
 
-        comment.setAuthor(user);
+    comment.setAuthor(user);
 
-        assertSame(user, comment.getAuthor());
-    }
+    assertSame(user, comment.getAuthor());
+  }
 
-    @Test
-    void shouldAllowSettingPost() {
-        Comment comment = new Comment();
-        Post post = new Post();
+  @Test
+  void shouldAllowSettingPost() {
+    Comment comment = new Comment();
+    Post post = new Post();
 
-        comment.setPost(post);
+    comment.setPost(post);
 
-        assertSame(post, comment.getPost());
-    }
+    assertSame(post, comment.getPost());
+  }
 
-    @Test
-    void shouldAllowNullAuthor() {
-        Comment comment = new Comment();
+  @Test
+  void shouldAllowNullAuthor() {
+    Comment comment = new Comment();
 
-        comment.setAuthor(null);
+    comment.setAuthor(null);
 
-        assertNull(comment.getAuthor());
-    }
+    assertNull(comment.getAuthor());
+  }
 
-    @Test
-    void shouldAllowNullPost() {
-        Comment comment = new Comment();
+  @Test
+  void shouldAllowNullPost() {
+    Comment comment = new Comment();
 
-        comment.setPost(null);
+    comment.setPost(null);
 
-        assertNull(comment.getPost());
-    }
+    assertNull(comment.getPost());
+  }
 
-    @Test
-    void shouldCreateCommentWithNullFieldsByDefault() {
-        Comment comment = new Comment();
+  @Test
+  void shouldCreateCommentWithNullFieldsByDefault() {
+    Comment comment = new Comment();
 
-        assertNull(comment.getId());
-        assertNull(comment.getContent());
-        assertNull(comment.getCreatedAt());
-        assertNull(comment.getUpdatedAt());
-        assertNull(comment.getAuthor());
-        assertNull(comment.getPost());
-    }
+    assertNull(comment.getId());
+    assertNull(comment.getContent());
+    assertNull(comment.getCreatedAt());
+    assertNull(comment.getUpdatedAt());
+    assertNull(comment.getAuthor());
+    assertNull(comment.getPost());
+  }
 }

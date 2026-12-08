@@ -2,51 +2,40 @@ package com.connectly.service;
 
 import com.connectly.dto.request.ProfileUpdateRequest;
 import com.connectly.dto.request.RegistrationRequest;
+import com.connectly.dto.response.CurrentUserResponse;
 import com.connectly.dto.response.ProfileResponse;
+import com.connectly.dto.response.PublicProfileResponse;
 import com.connectly.dto.response.RegistrationResponse;
 import com.connectly.dto.response.UserResponse;
-import com.connectly.dto.response.CurrentUserResponse;
 import com.connectly.dto.response.UserSuggestionResponse;
-import com.connectly.dto.response.PublicProfileResponse;
 import com.connectly.enums.Role;
-
 import java.util.List;
 
 public interface UserService {
 
-    RegistrationResponse registerUser(RegistrationRequest request);
+  RegistrationResponse registerUser(RegistrationRequest request);
 
-    List<UserResponse> getAllUsers();
+  List<UserResponse> getAllUsers();
 
-    UserResponse getUserById(Long userId);
+  UserResponse getUserById(Long userId);
 
-    ProfileResponse getUserProfile(Long userId);
+  ProfileResponse getUserProfile(Long userId);
 
-    ProfileResponse updateUserProfile(
-            Long userId,
-            ProfileUpdateRequest request
-    );
+  ProfileResponse updateUserProfile(Long userId, ProfileUpdateRequest request);
 
-    ProfileResponse getMyProfile(String email);
+  ProfileResponse getMyProfile(String email);
 
-    ProfileResponse updateMyProfile(
-            String email,
-            ProfileUpdateRequest request
-    );
+  ProfileResponse updateMyProfile(String email, ProfileUpdateRequest request);
 
-    void updateUserStatus(Long userId, boolean enabled);
+  void updateUserStatus(Long userId, boolean enabled);
 
-    void updateUserRole(Long userId, Role role);
+  void updateUserRole(Long userId, Role role);
 
-    void deleteUser(Long userId);
+  void deleteUser(Long userId);
 
-    CurrentUserResponse getCurrentUser(String email);
+  CurrentUserResponse getCurrentUser(String email);
 
-    List<UserSuggestionResponse> getRandomUsers(
-            String currentUserEmail,
-            int limit
-    );
+  List<UserSuggestionResponse> getRandomUsers(String currentUserEmail, int limit);
 
-    PublicProfileResponse getPublicUserProfile(Long userId);
+  PublicProfileResponse getPublicUserProfile(Long userId);
 }
-

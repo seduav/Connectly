@@ -1,11 +1,15 @@
 package com.connectly.controller;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
 import com.connectly.entity.Profile;
 import com.connectly.entity.User;
 import com.connectly.enums.Role;
 import com.connectly.repository.UserRepository;
 import com.connectly.util.TestJsonLoader;
-
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,258 +17,181 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
-import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
 class ProtectedEndpointTest {
 
-    private static final String TEST_EMAIL =
-            "protected@example.com";
+  private static final String TEST_EMAIL = "protected@example.com";
 
-    private static final String ISSUER =
-            "https://connectly.example";
+  private static final String ISSUER = "https://connectly.example";
 
-    @Autowired
-    private MockMvc mockMvc;
+  @Autowired private MockMvc mockMvc;
 
-    @Autowired
-    private UserRepository userRepository;
+  @Autowired private UserRepository userRepository;
 
-    @Autowired
-    private JwtEncoder jwtEncoder;
+  @Autowired private JwtEncoder jwtEncoder;
 
-    @BeforeEach
-    void setUp() {
-        createTestUser(
-                "protecteduser",
-                TEST_EMAIL,
-                Role.OPERATOR
-        );
-    }
+  @BeforeEach
+  void setUp() {
+    createTestUser("protecteduser", TEST_EMAIL, Role.OPERATOR);
+  }
 
-    private void createTestUser(
-            String username,
-            String email,
-            Role role
-    ) {
+  private void createTestUser(String username, String email, Role role) {
 
-        User user = new User();
-        user.setUsername(username);
-        user.setEmail(email);
-        user.setPassword("encodedPassword");
-        user.setRole(role);
-        user.setEnabled(true);
+    User user = new User();
+    user.setUsername(username);
+    user.setEmail(email);
+    user.setPassword("encodedPassword");
+    user.setRole(role);
+    user.setEnabled(true);
 
-        Profile profile = new Profile();
-        profile.setFirstName("John");
-        profile.setLastName("Smith");
-        profile.setBio("Test profile");
+    Profile profile = new Profile();
+    profile.setFirstName("John");
+    profile.setLastName("Smith");
+    profile.setBio("Test profile");
 
-        user.setProfile(profile);
+    user.setProfile(profile);
 
-        userRepository.saveAndFlush(user);
-    }
+    userRepository.saveAndFlush(user);
+  }
 
-    private String generateToken(
-            String email,
-            Role role,
-            Instant issuedAt,
-            Instant expiresAt,
-            String issuer
-    ) {
+  private String generateToken(
+      String email, Role role, Instant issuedAt, Instant expiresAt, String issuer) {
 
-        JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer(issuer)
-                .issuedAt(issuedAt)
-                .expiresAt(expiresAt)
-                .subject(email)
-                .claim("role", role.name())
-                .build();
+    JwtClaimsSet claims =
+        JwtClaimsSet.builder()
+            .issuer(issuer)
+            .issuedAt(issuedAt)
+            .expiresAt(expiresAt)
+            .subject(email)
+            .claim("role", role.name())
+            .build();
 
-        return jwtEncoder.encode(
-                JwtEncoderParameters.from(
-                        JwsHeader.with(MacAlgorithm.HS256).build(),
-                        claims
-                )
-        ).getTokenValue();
-    }
+    return jwtEncoder
+        .encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+        .getTokenValue();
+  }
 
-    private String generateValidToken() {
-        return generateValidToken(TEST_EMAIL, Role.OPERATOR);
-    }
+  private String generateValidToken() {
+    return generateValidToken(TEST_EMAIL, Role.OPERATOR);
+  }
 
-    private String generateValidToken(
-            String email,
-            Role role
-    ) {
+  private String generateValidToken(String email, Role role) {
 
-        Instant now = Instant.now();
+    Instant now = Instant.now();
 
-        return generateToken(
-                email,
-                role,
-                now,
-                now.plusSeconds(900),
-                ISSUER
-        );
-    }
+    return generateToken(email, role, now, now.plusSeconds(900), ISSUER);
+  }
 
-    @Test
-    void getMyProfile_shouldReturnUnauthorizedWithoutToken()
-            throws Exception {
+  @Test
+  void getMyProfile_shouldReturnUnauthorizedWithoutToken() throws Exception {
 
-        mockMvc.perform(get("/api/users/me/profile"))
-                .andExpect(status().isUnauthorized());
-    }
+    mockMvc.perform(get("/api/users/me/profile")).andExpect(status().isUnauthorized());
+  }
 
-    @Test
-    void updateMyProfile_shouldReturnUnauthorizedWithoutToken()
-            throws Exception {
+  @Test
+  void updateMyProfile_shouldReturnUnauthorizedWithoutToken() throws Exception {
 
-        String request = TestJsonLoader.load(
-                "testdata/profile/update-profile.json"
-        );
+    String request = TestJsonLoader.load("testdata/profile/update-profile.json");
 
-        mockMvc.perform(put("/api/users/me/profile")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(request))
-                .andExpect(status().isUnauthorized());
-    }
+    mockMvc
+        .perform(
+            put("/api/users/me/profile").contentType(MediaType.APPLICATION_JSON).content(request))
+        .andExpect(status().isUnauthorized());
+  }
 
-    @Test
-    void getMyProfile_shouldReturnProfileWithValidUserToken()
-            throws Exception {
+  @Test
+  void getMyProfile_shouldReturnProfileWithValidUserToken() throws Exception {
 
-        String token = generateValidToken();
+    String token = generateValidToken();
 
-        mockMvc.perform(get("/api/users/me/profile")
-                        .header(
-                                "Authorization",
-                                "Bearer " + token
-                        ))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.firstName").value("John"))
-                .andExpect(jsonPath("$.lastName").value("Smith"))
-                .andExpect(jsonPath("$.bio").value("Test profile"));
-    }
+    mockMvc
+        .perform(get("/api/users/me/profile").header("Authorization", "Bearer " + token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.firstName").value("John"))
+        .andExpect(jsonPath("$.lastName").value("Smith"))
+        .andExpect(jsonPath("$.bio").value("Test profile"));
+  }
 
-    @Test
-    void getMyProfile_shouldAllowAdminAccessToOwnProfile()
-            throws Exception {
+  @Test
+  void getMyProfile_shouldAllowAdminAccessToOwnProfile() throws Exception {
 
-        createTestUser(
-                "adminuser",
-                "admin@example.com",
-                Role.ADMIN
-        );
+    createTestUser("adminuser", "admin@example.com", Role.ADMIN);
 
-        String token = generateValidToken(
-                "admin@example.com",
-                Role.ADMIN
-        );
+    String token = generateValidToken("admin@example.com", Role.ADMIN);
 
-        mockMvc.perform(get("/api/users/me/profile")
-                        .header(
-                                "Authorization",
-                                "Bearer " + token
-                        ))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.firstName").value("John"));
-    }
+    mockMvc
+        .perform(get("/api/users/me/profile").header("Authorization", "Bearer " + token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.firstName").value("John"));
+  }
 
-    @Test
-    void updateMyProfile_shouldUpdateProfileWithValidToken()
-            throws Exception {
+  @Test
+  void updateMyProfile_shouldUpdateProfileWithValidToken() throws Exception {
 
-        String token = generateValidToken();
+    String token = generateValidToken();
 
-        String request = TestJsonLoader.load(
-                "testdata/profile/update-profile.json"
-        );
+    String request = TestJsonLoader.load("testdata/profile/update-profile.json");
 
-        mockMvc.perform(put("/api/users/me/profile")
-                        .header(
-                                "Authorization",
-                                "Bearer " + token
-                        )
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(request))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.firstName").value("Jane"))
-                .andExpect(jsonPath("$.lastName").value("Doe"))
-                .andExpect(jsonPath("$.bio").value("Updated profile"))
-                .andExpect(jsonPath("$.profilePictureUrl")
-                        .value("https://example.com/photo.jpg"))
-                .andExpect(jsonPath("$.dateOfBirth")
-                        .value("2000-05-15"));
-    }
+    mockMvc
+        .perform(
+            put("/api/users/me/profile")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.firstName").value("Jane"))
+        .andExpect(jsonPath("$.lastName").value("Doe"))
+        .andExpect(jsonPath("$.bio").value("Updated profile"))
+        .andExpect(jsonPath("$.profilePictureUrl").value("https://example.com/photo.jpg"))
+        .andExpect(jsonPath("$.dateOfBirth").value("2000-05-15"));
+  }
 
-    @Test
-    void getMyProfile_shouldReturnUnauthorizedWithMalformedToken()
-            throws Exception {
+  @Test
+  void getMyProfile_shouldReturnUnauthorizedWithMalformedToken() throws Exception {
 
-        mockMvc.perform(get("/api/users/me/profile")
-                        .header(
-                                "Authorization",
-                                "Bearer invalid.jwt.token"
-                        ))
-                .andExpect(status().isUnauthorized());
-    }
+    mockMvc
+        .perform(get("/api/users/me/profile").header("Authorization", "Bearer invalid.jwt.token"))
+        .andExpect(status().isUnauthorized());
+  }
 
-    @Test
-    void getMyProfile_shouldReturnUnauthorizedWithExpiredToken()
-            throws Exception {
+  @Test
+  void getMyProfile_shouldReturnUnauthorizedWithExpiredToken() throws Exception {
 
-        Instant now = Instant.now();
+    Instant now = Instant.now();
 
-        String expiredToken = generateToken(
-                TEST_EMAIL,
-                Role.OPERATOR,
-                now.minusSeconds(1200),
-                now.minusSeconds(300),
-                ISSUER
-        );
+    String expiredToken =
+        generateToken(
+            TEST_EMAIL, Role.OPERATOR, now.minusSeconds(1200), now.minusSeconds(300), ISSUER);
 
-        mockMvc.perform(get("/api/users/me/profile")
-                        .header(
-                                "Authorization",
-                                "Bearer " + expiredToken
-                        ))
-                .andExpect(status().isUnauthorized());
-    }
+    mockMvc
+        .perform(get("/api/users/me/profile").header("Authorization", "Bearer " + expiredToken))
+        .andExpect(status().isUnauthorized());
+  }
 
-    @Test
-    void getMyProfile_shouldReturnUnauthorizedWithIncorrectIssuer()
-            throws Exception {
+  @Test
+  void getMyProfile_shouldReturnUnauthorizedWithIncorrectIssuer() throws Exception {
 
-        Instant now = Instant.now();
+    Instant now = Instant.now();
 
-        String token = generateToken(
-                TEST_EMAIL,
-                Role.OPERATOR,
-                now,
-                now.plusSeconds(900),
-                "https://incorrect-issuer.example"
-        );
+    String token =
+        generateToken(
+            TEST_EMAIL,
+            Role.OPERATOR,
+            now,
+            now.plusSeconds(900),
+            "https://incorrect-issuer.example");
 
-        mockMvc.perform(get("/api/users/me/profile")
-                        .header(
-                                "Authorization",
-                                "Bearer " + token
-                        ))
-                .andExpect(status().isUnauthorized());
-    }
+    mockMvc
+        .perform(get("/api/users/me/profile").header("Authorization", "Bearer " + token))
+        .andExpect(status().isUnauthorized());
+  }
 }

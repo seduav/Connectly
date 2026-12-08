@@ -11,7 +11,7 @@ import lombok.Setter;
 @NoArgsConstructor
 public class CommentCreateRequest {
 
-    @NotBlank(message = "Comment content is required")
-    @Size(max = 2000, message = "Comment cannot exceed 2000 characters")
-    private String content;
+  @NotBlank(message = "Comment content is required")
+  @Size(max = 2000, message = "Comment cannot exceed 2000 characters")
+  private String content;
 }

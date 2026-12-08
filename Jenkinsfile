@@ -1,24 +1,19 @@
 def setGitHubCommitStatus(String message, String state) {
     step([
         $class: 'GitHubCommitStatusSetter',
-
         reposSource: [
             $class: 'AnyDefinedRepositorySource'
         ],
-
         commitShaSource: [
             $class: 'BuildDataRevisionShaSource'
         ],
-
         contextSource: [
             $class: 'ManuallyEnteredCommitContextSource',
             context: 'Connectly CI Pipeline'
         ],
-
         errorHandlers: [
             [$class: 'ShallowAnyErrorHandler']
         ],
-
         statusResultSource: [
             $class: 'ConditionalStatusResultSource',
             results: [
@@ -42,24 +37,26 @@ pipeline {
     options {
         timestamps()
         disableConcurrentBuilds()
-
-        buildDiscarder(
-            logRotator(numToKeepStr: '10')
-        )
+        buildDiscarder(logRotator(numToKeepStr: '10'))
     }
 
     stages {
-
-        // Checkout
         stage('Checkout') {
             steps {
+                bat 'git config --global core.autocrlf false'
+                bat 'git config --global core.eol lf'
+
                 checkout scm
 
+                bat 'git config core.autocrlf false'
+                bat 'git config core.eol lf'
+
                 echo 'Connectly source code checked out.'
+
+                bat 'git ls-files --eol frontend/src/App.jsx frontend/.prettierrc.json'
             }
         }
 
-        // GitHub notification
         stage('Notify GitHub - Build Started') {
             steps {
                 script {
@@ -71,7 +68,6 @@ pipeline {
             }
         }
 
-        // Environment verification
         stage('Verify Environment') {
             steps {
                 bat 'java -version'
@@ -81,22 +77,20 @@ pipeline {
             }
         }
 
-        // Backend build and tests
+        stage('Backend Formatting - Spotless') {
+            steps {
+                dir('backend') {
+                    bat 'gradlew.bat spotlessCheck'
+                }
+            }
+        }
+
         stage('Backend Build and Test') {
             steps {
                 withCredentials([
-                    string(
-                        credentialsId: 'connectly-db-username',
-                        variable: 'DB_USERNAME'
-                    ),
-                    string(
-                        credentialsId: 'connectly-db-password',
-                        variable: 'DB_PASSWORD'
-                    ),
-                    string(
-                        credentialsId: 'connectly-jwt-secret',
-                        variable: 'JWT_SECRET'
-                    )
+                    string(credentialsId: 'connectly-db-username', variable: 'DB_USERNAME'),
+                    string(credentialsId: 'connectly-db-password', variable: 'DB_PASSWORD'),
+                    string(credentialsId: 'connectly-jwt-secret', variable: 'JWT_SECRET')
                 ]) {
                     dir('backend') {
                         bat 'gradlew.bat clean test'
@@ -114,7 +108,6 @@ pipeline {
             }
         }
 
-        // JaCoCo coverage
         stage('JaCoCo Coverage Verification') {
             steps {
                 dir('backend') {
@@ -132,14 +125,10 @@ pipeline {
             }
         }
 
-        // SonarQube analysis
         stage('SonarQube Analysis') {
             steps {
                 withCredentials([
-                    string(
-                        credentialsId: 'connectly-sonarqube-token',
-                        variable: 'SONAR_AUTH_TOKEN'
-                    )
+                    string(credentialsId: 'connectly-sonarqube-token', variable: 'SONAR_AUTH_TOKEN')
                 ]) {
                     withSonarQubeEnv('ConnectlySonarQube') {
                         dir('backend') {
@@ -150,7 +139,6 @@ pipeline {
             }
         }
 
-        // SonarQube Quality Gate
         stage('SonarQube Quality Gate') {
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
@@ -167,12 +155,26 @@ pipeline {
             }
         }
 
-        // Frontend validation
-        stage('Frontend Validation') {
+        stage('Frontend Formatting - Prettier') {
             steps {
                 dir('frontend') {
                     bat 'npm ci'
+                    bat 'npm run format:check'
+                }
+            }
+        }
+
+        stage('Frontend ESLint') {
+            steps {
+                dir('frontend') {
                     bat 'npm run lint'
+                }
+            }
+        }
+
+        stage('Frontend Build') {
+            steps {
+                dir('frontend') {
                     bat 'npm run build'
                 }
             }
@@ -180,13 +182,12 @@ pipeline {
     }
 
     post {
-
         success {
             echo 'Connectly CI pipeline completed successfully.'
 
             script {
                 setGitHubCommitStatus(
-                    'Backend tests, JaCoCo, SonarQube and frontend validation passed.',
+                    'Backend tests, Spotless, JaCoCo, SonarQube, Prettier, ESLint and frontend build passed.',
                     'SUCCESS'
                 )
             }

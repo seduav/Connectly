@@ -8,6 +8,6 @@ import lombok.Setter;
 @Setter
 public class UpdateUserStatusRequest {
 
-    @NotNull(message = "Enabled status is required")
-    private Boolean enabled;
+  @NotNull(message = "Enabled status is required")
+  private Boolean enabled;
 }

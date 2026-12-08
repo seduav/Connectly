@@ -4,10 +4,9 @@ import com.connectly.dto.response.LikeResponse;
 
 public interface LikeService {
 
-    LikeResponse toggleLike(Long postId, String userEmail);
+  LikeResponse toggleLike(Long postId, String userEmail);
 
-    long getLikesCount(Long postId);
+  long getLikesCount(Long postId);
 
-    boolean hasUserLikedPost(Long postId, String userEmail);
-
+  boolean hasUserLikedPost(Long postId, String userEmail);
 }

@@ -12,97 +12,83 @@ import com.connectly.repository.PostRepository;
 import com.connectly.repository.UserRepository;
 import com.connectly.service.LikeService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class LikeServiceImpl implements LikeService {
 
-    private final PostLikeRepository postLikeRepository;
-    private final PostRepository postRepository;
-    private final UserRepository userRepository;
-    private final LikeMapper likeMapper;
+  private final PostLikeRepository postLikeRepository;
+  private final PostRepository postRepository;
+  private final UserRepository userRepository;
+  private final LikeMapper likeMapper;
 
-    @Override
-    @Transactional
-    public LikeResponse toggleLike(Long postId, String userEmail) {
+  @Override
+  @Transactional
+  public LikeResponse toggleLike(Long postId, String userEmail) {
 
-        User user = userRepository.findByEmail(userEmail)
-                .orElseThrow(() ->
-                        new UserNotFoundException(
-                                "User not found"
-                        )
-                );
+    User user =
+        userRepository
+            .findByEmail(userEmail)
+            .orElseThrow(() -> new UserNotFoundException("User not found"));
 
-        Post post = postRepository.findById(postId)
-                .orElseThrow(() ->
-                        new PostNotFoundException(
-                                "Post not found"
-                        )
-                );
+    Post post =
+        postRepository
+            .findById(postId)
+            .orElseThrow(() -> new PostNotFoundException("Post not found"));
 
-        var existingLike = postLikeRepository
-                .findByUserIdAndPostId(user.getId(), postId);
+    var existingLike = postLikeRepository.findByUserIdAndPostId(user.getId(), postId);
 
-        boolean liked;
+    boolean liked;
 
-        if (existingLike.isPresent()) {
+    if (existingLike.isPresent()) {
 
-            postLikeRepository.delete(existingLike.get());
-            liked = false;
+      postLikeRepository.delete(existingLike.get());
+      liked = false;
 
-        } else {
+    } else {
 
-            PostLike postLike = new PostLike();
-            postLike.setUser(user);
-            postLike.setPost(post);
+      PostLike postLike = new PostLike();
+      postLike.setUser(user);
+      postLike.setPost(post);
 
-            postLikeRepository.save(postLike);
-            liked = true;
-        }
-
-        long likesCount = postLikeRepository.countByPostId(postId);
-
-        return likeMapper.toLikeResponse(
-                postId,
-                liked,
-                likesCount
-        );
+      postLikeRepository.save(postLike);
+      liked = true;
     }
 
-    @Override
-    public long getLikesCount(Long postId) {
+    log.info("Post like toggled. Post ID: {}, User: {}, Liked: {}", postId, userEmail, liked);
 
-        if (!postRepository.existsById(postId)) {
-            throw new PostNotFoundException(
-                    "Post not found"
-            );
-        }
+    long likesCount = postLikeRepository.countByPostId(postId);
 
-        return postLikeRepository.countByPostId(postId);
+    return likeMapper.toLikeResponse(postId, liked, likesCount);
+  }
+
+  @Override
+  public long getLikesCount(Long postId) {
+
+    if (!postRepository.existsById(postId)) {
+      throw new PostNotFoundException("Post not found");
     }
 
-    @Override
-    public boolean hasUserLikedPost(Long postId, String userEmail) {
+    return postLikeRepository.countByPostId(postId);
+  }
 
-        if (!postRepository.existsById(postId)) {
-            throw new PostNotFoundException(
-                    "Post not found"
-            );
-        }
+  @Override
+  public boolean hasUserLikedPost(Long postId, String userEmail) {
 
-        User user = userRepository.findByEmail(userEmail)
-                .orElseThrow(() ->
-                        new UserNotFoundException(
-                                "User not found"
-                        )
-                );
-
-        return postLikeRepository.existsByUserIdAndPostId(
-                user.getId(),
-                postId
-        );
+    if (!postRepository.existsById(postId)) {
+      throw new PostNotFoundException("Post not found");
     }
+
+    User user =
+        userRepository
+            .findByEmail(userEmail)
+            .orElseThrow(() -> new UserNotFoundException("User not found"));
+
+    return postLikeRepository.existsByUserIdAndPostId(user.getId(), postId);
+  }
 }

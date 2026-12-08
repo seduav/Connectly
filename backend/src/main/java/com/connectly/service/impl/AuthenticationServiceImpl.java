@@ -17,41 +17,27 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class AuthenticationServiceImpl implements AuthenticationService {
 
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final JwtService jwtService;
+  private final UserRepository userRepository;
+  private final PasswordEncoder passwordEncoder;
+  private final JwtService jwtService;
 
-    @Override
-    public AuthenticationResponse authenticate(
-            AuthenticationRequest request
-    ) {
+  @Override
+  public AuthenticationResponse authenticate(AuthenticationRequest request) {
 
-        String email = request.getEmail().trim().toLowerCase();
+    String email = request.getEmail().trim().toLowerCase();
 
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() ->
-                        new BadCredentialsException(
-                                "Invalid email or password"
-                        )
-                );
+    User user =
+        userRepository
+            .findByEmail(email)
+            .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
 
-        if (!user.isEnabled()
-                || !passwordEncoder.matches(
-                request.getPassword(),
-                user.getPassword()
-        )) {
+    if (!user.isEnabled() || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
 
-            throw new BadCredentialsException(
-                    "Invalid email or password"
-            );
-        }
-
-        String token = jwtService.generateToken(user);
-
-        return new AuthenticationResponse(
-                token,
-                "Bearer",
-                jwtService.getExpirationTime()
-        );
+      throw new BadCredentialsException("Invalid email or password");
     }
+
+    String token = jwtService.generateToken(user);
+
+    return new AuthenticationResponse(token, "Bearer", jwtService.getExpirationTime());
+  }
 }
