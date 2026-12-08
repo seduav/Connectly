@@ -86,4 +86,36 @@ class JwtServiceTest {
 
         assertEquals(900L, jwtService.getExpirationTime());
     }
+
+    @Test
+    void generateToken_shouldRejectZeroExpiration() {
+
+        org.springframework.test.util.ReflectionTestUtils
+                .setField(jwtService, "jwtExpiration", 0L);
+
+        User user = new User();
+        user.setEmail("john@example.com");
+        user.setRole(Role.OPERATOR);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> jwtService.generateToken(user)
+        );
+    }
+
+    @Test
+    void generateToken_shouldRejectNegativeExpiration() {
+
+        org.springframework.test.util.ReflectionTestUtils
+                .setField(jwtService, "jwtExpiration", -100L);
+
+        User user = new User();
+        user.setEmail("john@example.com");
+        user.setRole(Role.OPERATOR);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> jwtService.generateToken(user)
+        );
+    }
 }

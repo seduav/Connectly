@@ -21,6 +21,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Optional;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -463,5 +465,228 @@ class CommentServiceImplTest {
         );
 
         verifyNoInteractions(commentMapper);
+    }
+
+    @Test
+    void getCommentsByPost_shouldReturnEmptyList() {
+
+        when(postRepository.existsById(1L))
+                .thenReturn(true);
+
+        when(commentRepository.findByPostIdOrderByCreatedAtAsc(1L))
+                .thenReturn(List.of());
+
+        List<CommentResponse> result =
+                commentService.getCommentsByPost(1L);
+
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+
+        verify(commentRepository)
+                .findByPostIdOrderByCreatedAtAsc(1L);
+
+        verifyNoInteractions(commentMapper);
+    }
+
+    @Test
+    void getCommentsByUser_shouldReturnEmptyList() {
+
+        when(userRepository.existsById(1L))
+                .thenReturn(true);
+
+        when(commentRepository.findByAuthorIdOrderByCreatedAtDesc(1L))
+                .thenReturn(List.of());
+
+        List<CommentResponse> result =
+                commentService.getCommentsByUser(1L);
+
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+
+        verify(commentRepository)
+                .findByAuthorIdOrderByCreatedAtDesc(1L);
+
+        verifyNoInteractions(commentMapper);
+    }
+
+    @Test
+    void updateComment_shouldTrimContent() {
+
+        CommentUpdateRequest request = new CommentUpdateRequest();
+        request.setContent("   Updated comment   ");
+
+        when(commentRepository.findByIdAndPostIdAndAuthorEmail(
+                1L,
+                1L,
+                "test@example.com"
+        )).thenReturn(Optional.of(comment));
+
+        when(commentRepository.save(comment))
+                .thenReturn(comment);
+
+        when(commentMapper.toCommentResponse(comment))
+                .thenReturn(commentResponse);
+
+        commentService.updateComment(
+                1L,
+                1L,
+                "test@example.com",
+                request
+        );
+
+        assertEquals("Updated comment", comment.getContent());
+
+        verify(commentRepository).save(comment);
+    }
+
+    @Test
+    void deleteComment_shouldThrowWhenCommentDoesNotExist() {
+
+        when(commentRepository.findByIdAndPostId(99L, 1L))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                PostNotFoundException.class,
+                () -> commentService.deleteComment(
+                        1L,
+                        99L,
+                        "test@example.com"
+                )
+        );
+
+        verify(commentRepository, never()).delete(any());
+    }
+
+    @Test
+    void getCommentByIdAndPost_shouldThrowWhenCommentDoesNotExist() {
+
+        when(commentRepository.findByIdAndPostId(99L, 1L))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                PostNotFoundException.class,
+                () -> commentService.getCommentByIdAndPost(99L, 1L)
+        );
+
+        verifyNoInteractions(commentMapper);
+    }
+
+    @Test
+    void findCommentById_shouldReturnCommentWhenFound()
+            throws Exception {
+
+        when(commentRepository.findById(1L))
+                .thenReturn(Optional.of(comment));
+
+        Method method = CommentServiceImpl.class
+                .getDeclaredMethod("findCommentById", Long.class);
+
+        method.setAccessible(true);
+
+        Comment result = (Comment) method.invoke(
+                commentService,
+                1L
+        );
+
+        assertNotNull(result);
+        assertEquals(comment.getId(), result.getId());
+
+        verify(commentRepository).findById(1L);
+    }
+
+    @Test
+    void findCommentById_shouldThrowWhenCommentDoesNotExist()
+            throws Exception {
+
+        when(commentRepository.findById(99L))
+                .thenReturn(Optional.empty());
+
+        Method method = CommentServiceImpl.class
+                .getDeclaredMethod("findCommentById", Long.class);
+
+        method.setAccessible(true);
+
+        InvocationTargetException exception = assertThrows(
+                InvocationTargetException.class,
+                () -> method.invoke(commentService, 99L)
+        );
+
+        assertInstanceOf(
+                PostNotFoundException.class,
+                exception.getCause()
+        );
+
+        verify(commentRepository).findById(99L);
+    }
+
+    @Test
+    void findCommentByIdAndAuthor_shouldReturnCommentWhenFound()
+            throws Exception {
+
+        when(commentRepository.findByIdAndAuthorEmail(
+                1L,
+                "test@example.com"
+        )).thenReturn(Optional.of(comment));
+
+        Method method = CommentServiceImpl.class
+                .getDeclaredMethod(
+                        "findCommentByIdAndAuthor",
+                        Long.class,
+                        String.class
+                );
+
+        method.setAccessible(true);
+
+        Comment result = (Comment) method.invoke(
+                commentService,
+                1L,
+                "test@example.com"
+        );
+
+        assertNotNull(result);
+        assertEquals(comment.getId(), result.getId());
+
+        verify(commentRepository).findByIdAndAuthorEmail(
+                1L,
+                "test@example.com"
+        );
+    }
+
+    @Test
+    void findCommentByIdAndAuthor_shouldThrowWhenCommentDoesNotExist()
+            throws Exception {
+
+        when(commentRepository.findByIdAndAuthorEmail(
+                99L,
+                "unknown@example.com"
+        )).thenReturn(Optional.empty());
+
+        Method method = CommentServiceImpl.class
+                .getDeclaredMethod(
+                        "findCommentByIdAndAuthor",
+                        Long.class,
+                        String.class
+                );
+
+        method.setAccessible(true);
+
+        InvocationTargetException exception = assertThrows(
+                InvocationTargetException.class,
+                () -> method.invoke(
+                        commentService,
+                        99L,
+                        "unknown@example.com"
+                )
+        );
+
+        assertInstanceOf(
+                PostNotFoundException.class,
+                exception.getCause()
+        );
+
+        verify(commentRepository).findByIdAndAuthorEmail(
+                99L,
+                "unknown@example.com"
+        );
     }
 }

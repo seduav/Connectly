@@ -8,6 +8,8 @@ import java.util.Optional;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
 
+    boolean existsByAuthorId(Long authorId);
+
     List<Post> findAllByOrderByCreatedAtDesc();
 
     List<Post> findByAuthorIdOrderByCreatedAtDesc(Long authorId);

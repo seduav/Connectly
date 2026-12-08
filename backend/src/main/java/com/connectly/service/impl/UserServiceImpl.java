@@ -16,14 +16,17 @@ import com.connectly.exception.DuplicateUsernameException;
 import com.connectly.exception.UserNotFoundException;
 import com.connectly.mapper.UserMapper;
 import com.connectly.repository.UserRepository;
+import com.connectly.repository.PostRepository;
+import com.connectly.repository.CommentRepository;
+import com.connectly.repository.PostLikeRepository;
 import com.connectly.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Locale;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -34,14 +37,16 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
 
+    private final PostRepository postRepository;
+    private final CommentRepository commentRepository;
+    private final PostLikeRepository postLikeRepository;
+
     @Override
     @Transactional
     public RegistrationResponse registerUser(RegistrationRequest request) {
 
         String username = request.getUsername().trim();
-        String email = request.getEmail()
-                .trim()
-                .toLowerCase(Locale.ROOT);
+        String email = normalizeEmail(request.getEmail());
 
         if (userRepository.existsByEmail(email)) {
             throw new DuplicateEmailException(
@@ -66,6 +71,7 @@ public class UserServiceImpl implements UserService {
         user.setEnabled(true);
 
         Profile profile = new Profile();
+
         profile.setFirstName(request.getFirstName().trim());
         profile.setLastName(request.getLastName().trim());
 
@@ -110,12 +116,7 @@ public class UserServiceImpl implements UserService {
 
         User user = findUserById(userId);
 
-        Profile profile = user.getProfile();
-
-        if (profile == null) {
-            profile = new Profile();
-            user.setProfile(profile);
-        }
+        Profile profile = getOrCreateProfile(user);
 
         updateProfileFields(profile, request);
 
@@ -139,18 +140,12 @@ public class UserServiceImpl implements UserService {
 
         User user = findUserByEmail(email);
 
-        Profile profile = user.getProfile();
-
-        if (profile == null) {
-            profile = new Profile();
-            user.setProfile(profile);
-        }
+        Profile profile = getOrCreateProfile(user);
 
         updateProfileFields(profile, request);
 
         return userMapper.toProfileResponse(profile);
     }
-
 
     @Override
     @Transactional
@@ -182,35 +177,24 @@ public class UserServiceImpl implements UserService {
 
         User user = findUserById(userId);
 
+        boolean hasPosts =
+                postRepository.existsByAuthorId(userId);
+
+        boolean hasComments =
+                commentRepository.existsByAuthorId(userId);
+
+        boolean hasLikes =
+                postLikeRepository.existsByUserId(userId);
+
+        if (hasPosts || hasComments || hasLikes) {
+            throw new IllegalStateException(
+                    "User cannot be deleted because associated posts, "
+                            + "comments or likes exist. "
+                            + "Disable the account instead."
+            );
+        }
+
         userRepository.delete(user);
-    }
-
-    private void updateProfileFields(
-            Profile profile,
-            ProfileUpdateRequest request
-    ) {
-
-        profile.setFirstName(request.getFirstName().trim());
-        profile.setLastName(request.getLastName().trim());
-        profile.setBio(request.getBio());
-        profile.setProfilePictureUrl(request.getProfilePictureUrl());
-        profile.setDateOfBirth(request.getDateOfBirth());
-    }
-
-    private User findUserById(Long userId) {
-
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException(
-                        "User not found with ID: " + userId
-                ));
-    }
-
-    private User findUserByEmail(String email) {
-
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new UserNotFoundException(
-                        "User not found"
-                ));
     }
 
     @Override
@@ -234,7 +218,7 @@ public class UserServiceImpl implements UserService {
         int safeLimit = Math.min(limit, 20);
 
         return userRepository.findRandomUsers(
-                        currentUserEmail,
+                        normalizeEmail(currentUserEmail),
                         safeLimit
                 )
                 .stream()
@@ -260,5 +244,50 @@ public class UserServiceImpl implements UserService {
                 user.getUsername(),
                 userMapper.toProfileResponse(profile)
         );
+    }
+
+    private Profile getOrCreateProfile(User user) {
+
+        Profile profile = user.getProfile();
+
+        if (profile == null) {
+            profile = new Profile();
+            user.setProfile(profile);
+        }
+
+        return profile;
+    }
+
+    private void updateProfileFields(
+            Profile profile,
+            ProfileUpdateRequest request
+    ) {
+
+        profile.setFirstName(request.getFirstName().trim());
+        profile.setLastName(request.getLastName().trim());
+        profile.setBio(request.getBio());
+        profile.setProfilePictureUrl(request.getProfilePictureUrl());
+        profile.setDateOfBirth(request.getDateOfBirth());
+    }
+
+    private User findUserById(Long userId) {
+
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException(
+                        "User not found with ID: " + userId
+                ));
+    }
+
+    private User findUserByEmail(String email) {
+
+        return userRepository.findByEmail(normalizeEmail(email))
+                .orElseThrow(() -> new UserNotFoundException(
+                        "User not found"
+                ));
+    }
+
+    private String normalizeEmail(String email) {
+
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }

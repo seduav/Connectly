@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.Map;
 
 @Getter
@@ -20,9 +21,12 @@ public class ErrorResponse {
 
     private String error;
 
+    private String code;
+
     private String message;
 
     private String path;
 
-    private Map<String, String> validationErrors;
+    private Map<String, String> validationErrors =
+            Collections.emptyMap();
 }

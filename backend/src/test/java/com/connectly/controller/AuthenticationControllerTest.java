@@ -77,6 +77,7 @@ class AuthenticationControllerTest {
                         .content(request))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
                 .andExpect(jsonPath("$.message")
                         .value("Invalid email or password"));
     }
@@ -136,6 +137,7 @@ class AuthenticationControllerTest {
                         .content(request))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
                 .andExpect(jsonPath("$.message")
                         .value("Invalid email or password"));
     }

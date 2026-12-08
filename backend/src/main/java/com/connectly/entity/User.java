@@ -52,6 +52,10 @@ public class User {
     }
 
     public void setProfile(Profile profile) {
+        if (this.profile != null && this.profile != profile) {
+            this.profile.setUser(null);
+        }
+
         this.profile = profile;
 
         if (profile != null) {
