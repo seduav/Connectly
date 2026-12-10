@@ -4,8 +4,10 @@ import { useOutletContext, Link } from 'react-router-dom';
 import Avatar from '../components/common/Avatar';
 import { getInitials } from '../utils/userUtils';
 
+import { getProfileRoute } from '../constants/routeConstants';
+
 function Explore() {
-  const { suggestions } = useOutletContext();
+  const { suggestions = [] } = useOutletContext();
 
   useEffect(() => {
     document.title = 'Explore | Connectly';
@@ -25,7 +27,7 @@ function Explore() {
 
       <div className="suggestions-list">
         {suggestions.map((person) => (
-          <Link to={`/profile/${person.username}`} className="suggestion" key={person.username}>
+          <Link to={getProfileRoute(person.username)} className="suggestion" key={person.username}>
             <Avatar initials={getInitials(person.firstName, person.lastName)} color="lavender" />
 
             <div className="suggestion-info">
@@ -37,6 +39,8 @@ function Explore() {
             </div>
           </Link>
         ))}
+
+        {suggestions.length === 0 && <p>No suggestions available.</p>}
       </div>
     </section>
   );

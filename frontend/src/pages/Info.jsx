@@ -2,89 +2,93 @@ import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 const pageContent = {
-  '/about': {
+  about: {
     title: 'About Connectly',
     subtitle: 'A place to connect, share and grow together.',
     description: `
-            Connectly is a social networking application designed
-            to bring people closer together.
+Connectly is a social networking application designed
+to bring people closer together.
 
-            Share your moments, discover new people, interact with
-            your community and build meaningful connections.
+Share your moments, discover new people, interact with
+your community and build meaningful connections.
 
-            Our goal is to make connecting with others simple,
-            enjoyable and accessible to everyone.
-        `,
+Our goal is to make connecting with others simple,
+enjoyable and accessible to everyone.
+    `,
   },
 
-  '/help': {
+  help: {
     title: 'Help Center',
     subtitle: 'How can we help you?',
     description: `
-            Welcome to the Connectly Help Center.
+Welcome to the Connectly Help Center.
 
-            If you need assistance, here are some things you can
-            explore:
+If you need assistance, here are some things you can
+explore:
 
-            • Account registration and login
-            • Updating your profile
-            • Creating and managing posts
-            • Liking and commenting on posts
-            • Connecting with other users
-            • Managing your account settings
+• Account registration and login
+• Updating your profile
+• Creating and managing posts
+• Liking and commenting on posts
+• Connecting with other users
+• Managing your account settings
 
-            More help resources and support options will be
-            available here soon.
-        `,
+More help resources and support options will be
+available here soon.
+    `,
   },
 
-  '/privacy': {
+  privacy: {
     title: 'Privacy Policy',
     subtitle: 'Your privacy matters to us.',
     description: `
-            Connectly values your privacy and is committed to
-            protecting your personal information.
+Connectly values your privacy and is committed to
+protecting your personal information.
 
-            We aim to handle your account information responsibly
-            and provide you with control over your profile.
+We aim to handle your account information responsibly
+and provide you with control over your profile.
 
-            This page will contain information about the data
-            we collect, how it is used, and your privacy rights.
+This page will contain information about the data
+we collect, how it is used, and your privacy rights.
 
-            Our complete privacy policy will be available here soon.
-        `,
+Our complete privacy policy will be available here soon.
+    `,
   },
 
-  '/terms': {
+  terms: {
     title: 'Terms of Service',
     subtitle: 'The guidelines for using Connectly.',
     description: `
-            By using Connectly, you agree to use the platform
-            responsibly and respectfully.
+By using Connectly, you agree to use the platform
+responsibly and respectfully.
 
-            Users are expected to:
+Users are expected to:
 
-            • Respect other members of the community.
-            • Avoid sharing harmful or inappropriate content.
-            • Keep their account information secure.
-            • Avoid impersonating other users.
-            • Use the platform in accordance with applicable laws.
+• Respect other members of the community.
+• Avoid sharing harmful or inappropriate content.
+• Keep their account information secure.
+• Avoid impersonating other users.
+• Use the platform in accordance with applicable laws.
 
-            Our complete terms of service will be available here soon.
-        `,
+Our complete terms of service will be available here soon.
+    `,
   },
 };
 
 function Info() {
   const location = useLocation();
-  const page = pageContent[location.pathname];
+
+  // Get the current page name from the URL
+  const pageName = location.pathname.split('/').pop();
+
+  const page = pageContent[pageName];
 
   useEffect(() => {
     document.title = `${page?.title || 'Connectly'} | Connectly`;
   }, [page]);
 
   if (!page) {
-    return null;
+    return <h2>Page not found</h2>;
   }
 
   return (
@@ -116,7 +120,7 @@ function Info() {
         </p>
 
         <div style={{ marginTop: '25px' }}>
-          <Link to="/" className="text-button" style={{ textDecoration: 'none' }}>
+          <Link to="/home" className="text-button" style={{ textDecoration: 'none' }}>
             ← Back to Home
           </Link>
         </div>

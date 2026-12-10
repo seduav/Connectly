@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.connectly.entity.Post;
 import com.connectly.entity.User;
 import com.connectly.enums.Role;
+import com.connectly.repository.ConversationRepository;
 import com.connectly.repository.PostRepository;
 import com.connectly.repository.UserRepository;
 import com.connectly.util.TestJsonLoader;
@@ -18,12 +19,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@ActiveProfiles("test")
 class PostControllerTest {
 
   @Autowired private MockMvc mockMvc;
@@ -31,6 +34,8 @@ class PostControllerTest {
   @Autowired private UserRepository userRepository;
 
   @Autowired private PostRepository postRepository;
+
+  @Autowired private ConversationRepository conversationRepository;
 
   private User author;
   private User anotherUser;
@@ -45,7 +50,7 @@ class PostControllerTest {
 
   @BeforeEach
   void setUp() {
-
+    conversationRepository.deleteAll();
     postRepository.deleteAll();
     userRepository.deleteAll();
 

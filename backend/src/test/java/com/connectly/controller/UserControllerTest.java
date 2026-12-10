@@ -18,12 +18,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@ActiveProfiles("test")
 class UserControllerTest {
 
   @Autowired private MockMvc mockMvc;
@@ -170,7 +172,7 @@ class UserControllerTest {
     mockMvc
         .perform(get("/api/users/{userId}/public-profile", user.getId()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.userId").value(user.getId()))
+        .andExpect(jsonPath("$.id").value(user.getId()))
         .andExpect(jsonPath("$.username").value("publicuser"))
         .andExpect(jsonPath("$.profile.firstName").value("John"))
         .andExpect(jsonPath("$.profile.lastName").value("Smith"))

@@ -7,13 +7,19 @@ import './index.css';
 import App from './App.jsx';
 
 import { AuthProvider } from './context/AuthProvider.jsx';
+import { ThemeProvider } from './context/ThemeProvider.jsx';
+import { BackendProvider } from './context/BackendProvider.jsx';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
+      <BackendProvider>
+        <AuthProvider>
+          <ThemeProvider>
+            <App />
+          </ThemeProvider>
+        </AuthProvider>
+      </BackendProvider>
     </BrowserRouter>
   </StrictMode>,
 );

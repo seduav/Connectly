@@ -4,6 +4,8 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../hooks/useTheme';
 
+import { useMessagesContext } from '../../hooks/useMessagesContext';
+
 import Sidebar from './Sidebar';
 import RightSidebar from './RightSidebar';
 import MobileHeader from './MobileHeader';
@@ -20,6 +22,8 @@ import { CONFIRM_MESSAGES } from '../../constants/messages';
 function DashboardLayout() {
   const { user, logout } = useAuth();
   const { darkMode, setDarkMode } = useTheme();
+  const { unreadCount } = useMessagesContext();
+
   const navigate = useNavigate();
 
   const [showCreatePost, setShowCreatePost] = useState(false);
@@ -48,6 +52,7 @@ function DashboardLayout() {
         setDarkMode={setDarkMode}
         onLogout={handleLogout}
         onCreatePost={() => setShowCreatePost(true)}
+        unreadCount={unreadCount}
       />
 
       <main className="main-content">

@@ -1,29 +1,55 @@
-import { useEffect } from 'react';
-import { useOutletContext, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
 
 import Avatar from '../components/common/Avatar';
 import PostCard from '../components/posts/PostCard';
 
+import messageService from '../services/messageService';
+import { ROUTES } from '../constants/routeConstants';
 import { getInitials } from '../utils/userUtils';
 
 function Profile() {
   const { user, posts, fetchPosts, suggestions = [], users = [] } = useOutletContext();
 
   const { username } = useParams();
+  const navigate = useNavigate();
+
+  const [startingConversation, setStartingConversation] = useState(false);
+  const [messageError, setMessageError] = useState('');
+
+  const isOwnProfile = username === user?.username;
 
   useEffect(() => {
     document.title = 'Profile | Connectly';
   }, []);
 
-  // Find the profile being viewed
-  const profileUser =
-    username === user?.username
-      ? user
-      : users.find((person) => person.username === username) ||
-        suggestions.find((person) => person.username === username);
+  const profileUser = isOwnProfile
+    ? user
+    : users.find((person) => person.username === username) ||
+      suggestions.find((person) => person.username === username);
 
-  // Only show posts belonging to this user
   const userPosts = posts.filter((post) => post.authorUsername === username);
+
+  async function handleStartConversation() {
+    if (!profileUser?.id || startingConversation) return;
+
+    try {
+      setStartingConversation(true);
+      setMessageError('');
+
+      const conversation = await messageService.createConversation(profileUser.id);
+
+      navigate(ROUTES.MESSAGES, {
+        state: { conversation },
+      });
+    } catch (error) {
+      setMessageError(
+        error.response?.data?.message || 'Unable to start conversation. Please try again.',
+      );
+    } finally {
+      setStartingConversation(false);
+    }
+  }
 
   if (!profileUser) {
     return (
@@ -40,13 +66,9 @@ function Profile() {
     <section className="page-section">
       <div className="welcome-heading">
         <div>
-          <span className="welcome-label">
-            {username === user?.username ? 'YOUR SPACE' : 'COMMUNITY MEMBER'}
-          </span>
+          <span className="welcome-label">{isOwnProfile ? 'YOUR SPACE' : 'COMMUNITY MEMBER'}</span>
 
-          <h1>
-            {username === user?.username ? 'My Profile' : `${profileUser.firstName}'s Profile`}
-          </h1>
+          <h1>{isOwnProfile ? 'My Profile' : `${profileUser.firstName}'s Profile`}</h1>
         </div>
       </div>
 
@@ -73,6 +95,23 @@ function Profile() {
             <strong>{userPosts.length}</strong>
           </div>
         </div>
+
+        {!isOwnProfile && (
+          <button
+            type="button"
+            className="start-conversation-button"
+            onClick={handleStartConversation}
+            disabled={startingConversation}
+          >
+            {startingConversation ? 'Opening conversation...' : '✉ Start a conversation'}
+          </button>
+        )}
+
+        {messageError && (
+          <p className="messaging-error" role="alert">
+            {messageError}
+          </p>
+        )}
       </div>
 
       <br />
