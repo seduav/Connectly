@@ -5,7 +5,7 @@ import { getInitials } from '../../utils/userUtils';
 
 import { ROUTES, getProfileRoute } from '../../constants/routeConstants';
 
-function Sidebar({ user, darkMode, setDarkMode, onCreatePost, onLogout }) {
+function Sidebar({ user, darkMode, setDarkMode, onCreatePost, onLogout, unreadCount = 0 }) {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -17,7 +17,12 @@ function Sidebar({ user, darkMode, setDarkMode, onCreatePost, onLogout }) {
       icon: '♡',
       path: ROUTES.NOTIFICATIONS,
     },
-    { label: 'Messages', icon: '✉', path: ROUTES.MESSAGES },
+    {
+      label: 'Messages',
+      icon: '✉',
+      path: ROUTES.MESSAGES,
+      unreadCount,
+    },
     {
       label: 'Profile',
       icon: '◉',
@@ -56,22 +61,31 @@ function Sidebar({ user, darkMode, setDarkMode, onCreatePost, onLogout }) {
       <nav className="navigation">
         <p className="nav-heading">MENU</p>
 
-        {navigation.map((item) => (
-          <button
-            key={item.label}
-            className={`nav-item ${
-              location.pathname === item.path ||
-              (item.label === 'Profile' && location.pathname.startsWith(ROUTES.PROFILE))
-                ? 'active'
-                : ''
-            }`}
-            onClick={() => navigate(item.path)}
-          >
-            <span className="nav-icon">{item.icon}</span>
+        {navigation.map((item) => {
+          const isActive =
+            location.pathname === item.path ||
+            (item.label === 'Profile' && location.pathname.startsWith(ROUTES.PROFILE));
 
-            <span>{item.label}</span>
-          </button>
-        ))}
+          const hasUnread = item.label === 'Messages' && item.unreadCount > 0;
+
+          return (
+            <button
+              key={item.label}
+              className={`nav-item ${isActive ? 'active' : ''} ${hasUnread ? 'has-unread' : ''}`}
+              onClick={() => navigate(item.path)}
+            >
+              <span className="nav-icon">{item.icon}</span>
+
+              <span>{item.label}</span>
+
+              {hasUnread && (
+                <span className="unread-badge">
+                  {item.unreadCount > 9 ? '9+' : item.unreadCount}
+                </span>
+              )}
+            </button>
+          );
+        })}
 
         <button className="nav-item" onClick={onCreatePost}>
           <span className="nav-icon">+</span>

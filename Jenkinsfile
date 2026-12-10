@@ -52,8 +52,6 @@ pipeline {
                 bat 'git config core.eol lf'
 
                 echo 'Connectly source code checked out.'
-
-                bat 'git ls-files --eol frontend/src/App.jsx frontend/.prettierrc.json'
             }
         }
 

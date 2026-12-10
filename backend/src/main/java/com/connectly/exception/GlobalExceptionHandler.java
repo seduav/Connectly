@@ -173,6 +173,30 @@ public class GlobalExceptionHandler {
         null);
   }
 
+  @ExceptionHandler(ConversationNotFoundException.class)
+  public ResponseEntity<ErrorResponse> handleConversationNotFound(
+      ConversationNotFoundException exception, HttpServletRequest request) {
+
+    return buildErrorResponse(
+        HttpStatus.NOT_FOUND,
+        "CONVERSATION_NOT_FOUND",
+        exception.getMessage(),
+        request.getRequestURI(),
+        null);
+  }
+
+  @ExceptionHandler(MessageNotFoundException.class)
+  public ResponseEntity<ErrorResponse> handleMessageNotFound(
+      MessageNotFoundException exception, HttpServletRequest request) {
+
+    return buildErrorResponse(
+        HttpStatus.NOT_FOUND,
+        "MESSAGE_NOT_FOUND",
+        exception.getMessage(),
+        request.getRequestURI(),
+        null);
+  }
+
   private ResponseEntity<ErrorResponse> buildErrorResponse(
       HttpStatus status,
       String code,

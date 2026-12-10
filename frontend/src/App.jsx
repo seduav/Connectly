@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { useAuth } from './hooks/useAuth';
 import { ThemeProvider } from './context/ThemeProvider';
+import { MessagesProvider } from './context/MessagesContext';
+import { useBackend } from './hooks/useBackend';
 
 import ProtectedRoute from './routes/ProtectedRoute';
 
@@ -15,6 +17,7 @@ import Messages from './pages/Messages';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
 import Info from './pages/Info';
+import BackendUnavailable from './components/common/BackendUnavailable.jsx';
 
 import DashboardLayout from './components/layout/DashboardLayout';
 
@@ -23,7 +26,21 @@ import { ROUTES } from './constants/routeConstants';
 import './App.css';
 
 function App() {
+  const { status, isAvailable } = useBackend();
   const { isAuthenticated, loading } = useAuth();
+
+  if (status === 'checking') {
+    return (
+      <div className="route-loading">
+        <div className="loading-spinner" />
+        Connecting to Connectly...
+      </div>
+    );
+  }
+
+  if (!isAvailable) {
+    return <BackendUnavailable />;
+  }
 
   if (loading) {
     return (
@@ -56,7 +73,14 @@ function App() {
 
         {/* Protected application */}
         <Route element={<ProtectedRoute />}>
-          <Route path="/home" element={<DashboardLayout />}>
+          <Route
+            path="/home"
+            element={
+              <MessagesProvider>
+                <DashboardLayout />
+              </MessagesProvider>
+            }
+          >
             <Route index element={<Dashboard />} />
 
             <Route path="explore" element={<Explore />} />
