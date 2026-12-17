@@ -18,6 +18,8 @@ public class ProfileResponse {
 
   private String bio;
 
+  private boolean profilePictureAvailable;
+
   private String profilePictureUrl;
 
   private LocalDate dateOfBirth;

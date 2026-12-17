@@ -13,20 +13,32 @@ export default function useLikes(postId) {
 
     async function loadLikes() {
       try {
-        const [countResponse, likedResponse] = await Promise.all([
-          likeService.getLikesCount(postId),
-          likeService.hasUserLikedPost(postId),
-        ]);
-
-        if (!active) return;
-
-        setLikesCount(countResponse.likesCount ?? 0);
-        setLiked(likedResponse.liked ?? false);
-      } catch (err) {
-        console.error('Unable to load likes:', err);
+        const countResponse = await likeService.getLikesCount(postId);
 
         if (active) {
-          setError('Unable to load likes.');
+          setLikesCount(
+            countResponse.likesCount ??
+              countResponse.count ??
+              (typeof countResponse === 'number' ? countResponse : 0),
+          );
+        }
+      } catch (err) {
+        console.error('Unable to load likes count:', err);
+
+        if (active) {
+          setError('Unable to load likes count.');
+        }
+      }
+
+      try {
+        const likedResponse = await likeService.hasUserLikedPost(postId);
+
+        if (active) {
+          setLiked(likedResponse.liked ?? false);
+        }
+      } catch {
+        if (active) {
+          setLiked(false);
         }
       }
     }

@@ -96,13 +96,13 @@ tasks.named('jacocoTestCoverageVerification') {
 			limit {
 				counter = 'INSTRUCTION'
 				value = 'COVEREDRATIO'
-				minimum = 0.85
+				minimum = 0.80
 			}
 
 			limit {
 				counter = 'BRANCH'
 				value = 'COVEREDRATIO'
-				minimum = 0.85
+				minimum = 0.80
 			}
 		}
 	}

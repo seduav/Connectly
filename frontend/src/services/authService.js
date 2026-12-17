@@ -4,6 +4,9 @@ import { STORAGE_KEYS } from '../constants/storageConstants';
 import { API_ENDPOINTS } from '../constants/apiConstants';
 import { ERROR_MESSAGES } from '../constants/messages';
 
+import { normalizeUser } from '../utils/userNormalizer';
+import { refreshAccessToken } from './api';
+
 const authService = {
   async register(userData) {
     const response = await api.post(API_ENDPOINTS.REGISTER, userData);
@@ -25,10 +28,22 @@ const authService = {
     return response.data;
   },
 
+  async getCsrfToken() {
+    const response = await api.get(API_ENDPOINTS.CSRF);
+
+    return response.data.token;
+  },
+
+  async refresh() {
+    const accessToken = await refreshAccessToken();
+
+    return { accessToken };
+  },
+
   async getCurrentUser() {
     const response = await api.get(API_ENDPOINTS.CURRENT_USER);
 
-    return response.data;
+    return normalizeUser(response.data);
   },
 
   async getProfile() {
@@ -43,7 +58,27 @@ const authService = {
     return response.data;
   },
 
-  logout() {
+  async logout() {
+    try {
+      const csrfToken = await this.getCsrfToken();
+
+      await api.post(
+        API_ENDPOINTS.LOGOUT,
+        {},
+        {
+          headers: {
+            'X-XSRF-TOKEN': csrfToken,
+          },
+          skipAuthRefresh: true,
+          skipAuthToken: true,
+        },
+      );
+    } finally {
+      localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+    }
+  },
+
+  clearLocalAuthentication() {
     localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
   },
 };

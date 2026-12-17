@@ -8,11 +8,13 @@ import static org.mockito.Mockito.*;
 import com.connectly.dto.request.ProfileUpdateRequest;
 import com.connectly.dto.request.RegistrationRequest;
 import com.connectly.dto.response.CurrentUserResponse;
+import com.connectly.dto.response.ProfilePictureResponse;
 import com.connectly.dto.response.ProfileResponse;
 import com.connectly.dto.response.PublicProfileResponse;
 import com.connectly.dto.response.RegistrationResponse;
 import com.connectly.dto.response.UserResponse;
 import com.connectly.dto.response.UserSuggestionResponse;
+import com.connectly.entity.Image;
 import com.connectly.entity.Profile;
 import com.connectly.entity.User;
 import com.connectly.enums.Role;
@@ -24,6 +26,8 @@ import com.connectly.repository.CommentRepository;
 import com.connectly.repository.PostLikeRepository;
 import com.connectly.repository.PostRepository;
 import com.connectly.repository.UserRepository;
+import com.connectly.service.ImageValidationService;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -33,7 +37,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.multipart.MultipartFile;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceImplTest {
@@ -49,6 +55,8 @@ class UserServiceImplTest {
   @Mock private CommentRepository commentRepository;
 
   @Mock private PostLikeRepository postLikeRepository;
+
+  @Mock private ImageValidationService imageValidationService;
 
   @InjectMocks private UserServiceImpl userService;
 
@@ -67,9 +75,7 @@ class UserServiceImplTest {
             1L, "john123", "john@example.com", Role.OPERATOR, "Registration successful");
 
     when(userRepository.existsByEmail("john@example.com")).thenReturn(false);
-
     when(userRepository.existsByUsername("john123")).thenReturn(false);
-
     when(passwordEncoder.encode("Password123")).thenReturn("encodedPassword");
 
     when(userRepository.save(any(User.class)))
@@ -91,7 +97,6 @@ class UserServiceImplTest {
     assertEquals(Role.OPERATOR, actualResponse.getRole());
 
     ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-
     verify(userRepository).save(userCaptor.capture());
 
     User savedUser = userCaptor.getValue();
@@ -103,11 +108,8 @@ class UserServiceImplTest {
     assertTrue(savedUser.isEnabled());
 
     assertNotNull(savedUser.getProfile());
-
     assertEquals("John", savedUser.getProfile().getFirstName());
-
     assertEquals("Smith", savedUser.getProfile().getLastName());
-
     assertSame(savedUser, savedUser.getProfile().getUser());
 
     verify(passwordEncoder).encode("Password123");
@@ -125,9 +127,7 @@ class UserServiceImplTest {
     assertThrows(DuplicateEmailException.class, () -> userService.registerUser(request));
 
     verify(userRepository, never()).save(any(User.class));
-
     verify(passwordEncoder, never()).encode(anyString());
-
     verifyNoInteractions(userMapper);
   }
 
@@ -138,15 +138,12 @@ class UserServiceImplTest {
         new RegistrationRequest("john123", "john@example.com", "Password123", "John", "Smith");
 
     when(userRepository.existsByEmail("john@example.com")).thenReturn(false);
-
     when(userRepository.existsByUsername("john123")).thenReturn(true);
 
     assertThrows(DuplicateUsernameException.class, () -> userService.registerUser(request));
 
     verify(userRepository, never()).save(any(User.class));
-
     verify(passwordEncoder, never()).encode(anyString());
-
     verifyNoInteractions(userMapper);
   }
 
@@ -161,17 +158,13 @@ class UserServiceImplTest {
     user.setId(1L);
 
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-
     when(postRepository.existsByAuthorId(1L)).thenReturn(false);
-
     when(commentRepository.existsByAuthorId(1L)).thenReturn(false);
-
     when(postLikeRepository.existsByUserId(1L)).thenReturn(false);
 
     userService.deleteUser(1L);
 
     verify(userRepository).delete(user);
-
     verify(postRepository).existsByAuthorId(1L);
     verify(commentRepository).existsByAuthorId(1L);
     verify(postLikeRepository).existsByUserId(1L);
@@ -184,11 +177,8 @@ class UserServiceImplTest {
     user.setId(1L);
 
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-
     when(postRepository.existsByAuthorId(1L)).thenReturn(true);
-
     when(commentRepository.existsByAuthorId(1L)).thenReturn(false);
-
     when(postLikeRepository.existsByUserId(1L)).thenReturn(false);
 
     assertThrows(IllegalStateException.class, () -> userService.deleteUser(1L));
@@ -196,7 +186,6 @@ class UserServiceImplTest {
     verify(postRepository).existsByAuthorId(1L);
     verify(commentRepository).existsByAuthorId(1L);
     verify(postLikeRepository).existsByUserId(1L);
-
     verify(userRepository, never()).delete(any(User.class));
   }
 
@@ -207,11 +196,8 @@ class UserServiceImplTest {
     user.setId(1L);
 
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-
     when(postRepository.existsByAuthorId(1L)).thenReturn(false);
-
     when(commentRepository.existsByAuthorId(1L)).thenReturn(true);
-
     when(postLikeRepository.existsByUserId(1L)).thenReturn(false);
 
     assertThrows(IllegalStateException.class, () -> userService.deleteUser(1L));
@@ -219,7 +205,6 @@ class UserServiceImplTest {
     verify(postRepository).existsByAuthorId(1L);
     verify(commentRepository).existsByAuthorId(1L);
     verify(postLikeRepository).existsByUserId(1L);
-
     verify(userRepository, never()).delete(any(User.class));
   }
 
@@ -230,17 +215,13 @@ class UserServiceImplTest {
     user.setId(1L);
 
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-
     when(postRepository.existsByAuthorId(1L)).thenReturn(false);
-
     when(commentRepository.existsByAuthorId(1L)).thenReturn(false);
-
     when(postLikeRepository.existsByUserId(1L)).thenReturn(true);
 
     assertThrows(IllegalStateException.class, () -> userService.deleteUser(1L));
 
     verify(userRepository, never()).delete(any(User.class));
-
     verify(postRepository).existsByAuthorId(1L);
     verify(commentRepository).existsByAuthorId(1L);
     verify(postLikeRepository).existsByUserId(1L);
@@ -253,11 +234,8 @@ class UserServiceImplTest {
     user.setId(1L);
 
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-
     when(postRepository.existsByAuthorId(1L)).thenReturn(true);
-
     when(commentRepository.existsByAuthorId(1L)).thenReturn(true);
-
     when(postLikeRepository.existsByUserId(1L)).thenReturn(true);
 
     assertThrows(IllegalStateException.class, () -> userService.deleteUser(1L));
@@ -265,7 +243,6 @@ class UserServiceImplTest {
     verify(postRepository).existsByAuthorId(1L);
     verify(commentRepository).existsByAuthorId(1L);
     verify(postLikeRepository).existsByUserId(1L);
-
     verify(userRepository, never()).delete(any(User.class));
   }
 
@@ -277,7 +254,6 @@ class UserServiceImplTest {
     assertThrows(UserNotFoundException.class, () -> userService.deleteUser(99L));
 
     verify(userRepository, never()).delete(any(User.class));
-
     verifyNoInteractions(postRepository, commentRepository, postLikeRepository);
   }
 
@@ -297,7 +273,6 @@ class UserServiceImplTest {
     userService.updateUserStatus(1L, false);
 
     assertFalse(user.isEnabled());
-
     verify(userRepository).findById(1L);
   }
 
@@ -313,7 +288,6 @@ class UserServiceImplTest {
     userService.updateUserStatus(1L, true);
 
     assertTrue(user.isEnabled());
-
     verify(userRepository).findById(1L);
   }
 
@@ -343,7 +317,6 @@ class UserServiceImplTest {
     userService.updateUserRole(1L, Role.ADMIN);
 
     assertEquals(Role.ADMIN, user.getRole());
-
     verify(userRepository).findById(1L);
   }
 
@@ -359,7 +332,6 @@ class UserServiceImplTest {
     userService.updateUserRole(1L, Role.OPERATOR);
 
     assertEquals(Role.OPERATOR, user.getRole());
-
     verify(userRepository).findById(1L);
   }
 
@@ -405,10 +377,10 @@ class UserServiceImplTest {
 
     user.setProfile(profile);
 
-    ProfileResponse expectedResponse = new ProfileResponse("John", "Smith", null, null, null);
+    ProfileResponse expectedResponse =
+        new ProfileResponse("John", "Smith", null, false, null, null);
 
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-
     when(userMapper.toProfileResponse(profile)).thenReturn(expectedResponse);
 
     ProfileResponse actualResponse = userService.getUserProfile(1L);
@@ -449,23 +421,13 @@ class UserServiceImplTest {
     user.setProfile(profile);
 
     ProfileUpdateRequest request =
-        new ProfileUpdateRequest(
-            " John ",
-            " Smith ",
-            "Updated profile",
-            "https://example.com/photo.jpg",
-            LocalDate.of(2000, 5, 15));
+        new ProfileUpdateRequest(" John ", " Smith ", "Updated profile", LocalDate.of(2000, 5, 15));
 
     ProfileResponse expectedResponse =
         new ProfileResponse(
-            "John",
-            "Smith",
-            "Updated profile",
-            "https://example.com/photo.jpg",
-            LocalDate.of(2000, 5, 15));
+            "John", "Smith", "Updated profile", false, null, LocalDate.of(2000, 5, 15));
 
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-
     when(userMapper.toProfileResponse(profile)).thenReturn(expectedResponse);
 
     ProfileResponse actualResponse = userService.updateUserProfile(1L, request);
@@ -475,9 +437,6 @@ class UserServiceImplTest {
     assertEquals("John", profile.getFirstName());
     assertEquals("Smith", profile.getLastName());
     assertEquals("Updated profile", profile.getBio());
-
-    assertEquals("https://example.com/photo.jpg", profile.getProfilePictureUrl());
-
     assertEquals(LocalDate.of(2000, 5, 15), profile.getDateOfBirth());
 
     assertSame(profile, user.getProfile());
@@ -496,8 +455,7 @@ class UserServiceImplTest {
     User user = new User();
     user.setId(1L);
 
-    ProfileUpdateRequest request =
-        new ProfileUpdateRequest("Jane", "Doe", "New profile", null, null);
+    ProfileUpdateRequest request = new ProfileUpdateRequest("Jane", "Doe", "New profile", null);
 
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
@@ -510,7 +468,8 @@ class UserServiceImplTest {
                   profile.getFirstName(),
                   profile.getLastName(),
                   profile.getBio(),
-                  profile.getProfilePictureUrl(),
+                  profile.getProfilePicture() != null,
+                  null,
                   profile.getDateOfBirth());
             });
 
@@ -520,9 +479,7 @@ class UserServiceImplTest {
     assertNotNull(user.getProfile());
 
     assertEquals("Jane", user.getProfile().getFirstName());
-
     assertEquals("Doe", user.getProfile().getLastName());
-
     assertEquals("New profile", user.getProfile().getBio());
 
     assertSame(user, user.getProfile().getUser());
@@ -536,8 +493,7 @@ class UserServiceImplTest {
   @Test
   void updateUserProfile_shouldThrowExceptionWhenUserDoesNotExist() {
 
-    ProfileUpdateRequest request =
-        new ProfileUpdateRequest("Jane", "Doe", "New profile", null, null);
+    ProfileUpdateRequest request = new ProfileUpdateRequest("Jane", "Doe", "New profile", null);
 
     when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
@@ -563,10 +519,10 @@ class UserServiceImplTest {
 
     user.setProfile(profile);
 
-    ProfileResponse expectedResponse = new ProfileResponse("John", "Smith", null, null, null);
+    ProfileResponse expectedResponse =
+        new ProfileResponse("John", "Smith", null, false, null, null);
 
     when(userRepository.findByEmail("john@example.com")).thenReturn(Optional.of(user));
-
     when(userMapper.toProfileResponse(profile)).thenReturn(expectedResponse);
 
     ProfileResponse actualResponse = userService.getMyProfile(" JOHN@EXAMPLE.COM ");
@@ -608,7 +564,7 @@ class UserServiceImplTest {
     user.setProfile(profile);
 
     ProfileUpdateRequest request =
-        new ProfileUpdateRequest("John", "Smith", "My updated bio", null, null);
+        new ProfileUpdateRequest("John", "Smith", "My updated bio", null);
 
     when(userRepository.findByEmail("john@example.com")).thenReturn(Optional.of(user));
 
@@ -619,7 +575,8 @@ class UserServiceImplTest {
                     profile.getFirstName(),
                     profile.getLastName(),
                     profile.getBio(),
-                    profile.getProfilePictureUrl(),
+                    profile.getProfilePicture() != null,
+                    null,
                     profile.getDateOfBirth()));
 
     ProfileResponse actualResponse = userService.updateMyProfile(" JOHN@EXAMPLE.COM ", request);
@@ -642,7 +599,7 @@ class UserServiceImplTest {
     User user = new User();
     user.setEmail("jane@example.com");
 
-    ProfileUpdateRequest request = new ProfileUpdateRequest("Jane", "Doe", "New bio", null, null);
+    ProfileUpdateRequest request = new ProfileUpdateRequest("Jane", "Doe", "New bio", null);
 
     when(userRepository.findByEmail("jane@example.com")).thenReturn(Optional.of(user));
 
@@ -655,7 +612,8 @@ class UserServiceImplTest {
                   profile.getFirstName(),
                   profile.getLastName(),
                   profile.getBio(),
-                  profile.getProfilePictureUrl(),
+                  profile.getProfilePicture() != null,
+                  null,
                   profile.getDateOfBirth());
             });
 
@@ -677,7 +635,7 @@ class UserServiceImplTest {
   @Test
   void updateMyProfile_shouldThrowExceptionWhenUserDoesNotExist() {
 
-    ProfileUpdateRequest request = new ProfileUpdateRequest("Jane", "Doe", "New bio", null, null);
+    ProfileUpdateRequest request = new ProfileUpdateRequest("Jane", "Doe", "New bio", null);
 
     when(userRepository.findByEmail("unknown@example.com")).thenReturn(Optional.empty());
 
@@ -689,6 +647,10 @@ class UserServiceImplTest {
     verifyNoInteractions(userMapper);
   }
 
+  // ==========================================
+  // OTHER USER TESTS
+  // ==========================================
+
   @Test
   void getAllUsers_shouldReturnAllUsers() {
 
@@ -699,7 +661,6 @@ class UserServiceImplTest {
     UserResponse expectedResponse = mock(UserResponse.class);
 
     when(userRepository.findAll()).thenReturn(List.of(user));
-
     when(userMapper.toUserResponse(user)).thenReturn(expectedResponse);
 
     List<UserResponse> actualResponse = userService.getAllUsers();
@@ -720,7 +681,6 @@ class UserServiceImplTest {
     UserResponse expectedResponse = mock(UserResponse.class);
 
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-
     when(userMapper.toUserResponse(user)).thenReturn(expectedResponse);
 
     UserResponse actualResponse = userService.getUserById(1L);
@@ -750,7 +710,6 @@ class UserServiceImplTest {
     CurrentUserResponse expectedResponse = mock(CurrentUserResponse.class);
 
     when(userRepository.findByEmail("john@example.com")).thenReturn(Optional.of(user));
-
     when(userMapper.toCurrentUserResponse(user)).thenReturn(expectedResponse);
 
     CurrentUserResponse actualResponse = userService.getCurrentUser(" JOHN@EXAMPLE.COM ");
@@ -771,6 +730,10 @@ class UserServiceImplTest {
 
     verifyNoInteractions(userMapper);
   }
+
+  // ==========================================
+  // RANDOM USER TESTS
+  // ==========================================
 
   @Test
   void getRandomUsers_shouldReturnEmptyListWhenLimitIsZero() {
@@ -817,7 +780,6 @@ class UserServiceImplTest {
     UserSuggestionResponse expectedResponse = mock(UserSuggestionResponse.class);
 
     when(userRepository.findRandomUsers("john@example.com", 5)).thenReturn(List.of(user));
-
     when(userMapper.toUserSuggestionResponse(user)).thenReturn(expectedResponse);
 
     List<UserSuggestionResponse> result = userService.getRandomUsers("john@example.com", 5);
@@ -826,9 +788,12 @@ class UserServiceImplTest {
     assertSame(expectedResponse, result.get(0));
 
     verify(userRepository).findRandomUsers("john@example.com", 5);
-
     verify(userMapper).toUserSuggestionResponse(user);
   }
+
+  // ==========================================
+  // PUBLIC PROFILE TESTS
+  // ==========================================
 
   @Test
   void getPublicUserProfile_shouldReturnPublicProfileSuccessfully() {
@@ -843,10 +808,9 @@ class UserServiceImplTest {
 
     user.setProfile(profile);
 
-    ProfileResponse profileResponse = new ProfileResponse("John", "Smith", null, null, null);
+    ProfileResponse profileResponse = new ProfileResponse("John", "Smith", null, false, null, null);
 
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-
     when(userMapper.toProfileResponse(profile)).thenReturn(profileResponse);
 
     PublicProfileResponse result = userService.getPublicUserProfile(1L);
@@ -871,5 +835,225 @@ class UserServiceImplTest {
     assertThrows(UserNotFoundException.class, () -> userService.getPublicUserProfile(1L));
 
     verifyNoInteractions(userMapper);
+  }
+
+  // ==========================================
+  // PROFILE PICTURE TESTS
+  // ==========================================
+
+  @Test
+  void uploadProfilePicture_shouldUploadSuccessfully() throws Exception {
+
+    byte[] imageBytes = "test-image".getBytes();
+
+    MultipartFile file = new MockMultipartFile("file", "profile.jpg", "image/jpeg", imageBytes);
+
+    User user = new User();
+    user.setEmail("john@example.com");
+
+    when(imageValidationService.validate(imageBytes)).thenReturn("image/jpeg");
+    when(userRepository.findByEmail("john@example.com")).thenReturn(Optional.of(user));
+
+    userService.uploadProfilePicture("john@example.com", file);
+
+    assertNotNull(user.getProfile());
+    assertNotNull(user.getProfile().getProfilePicture());
+
+    Image image = user.getProfile().getProfilePicture();
+
+    assertArrayEquals(imageBytes, image.getImageData());
+    assertEquals("image/jpeg", image.getContentType());
+    assertEquals(imageBytes.length, image.getFileSize());
+
+    verify(imageValidationService).validate(imageBytes);
+    verify(userRepository).findByEmail("john@example.com");
+  }
+
+  @Test
+  void uploadProfilePicture_shouldRejectNullFile() {
+
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> userService.uploadProfilePicture("john@example.com", null));
+
+    verifyNoInteractions(imageValidationService, userRepository);
+  }
+
+  @Test
+  void uploadProfilePicture_shouldRejectEmptyFile() {
+
+    MultipartFile file = new MockMultipartFile("file", "profile.jpg", "image/jpeg", new byte[0]);
+
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> userService.uploadProfilePicture("john@example.com", file));
+
+    verifyNoInteractions(imageValidationService, userRepository);
+  }
+
+  @Test
+  void uploadProfilePicture_shouldThrowWhenFileCannotBeRead() throws Exception {
+
+    MultipartFile file = mock(MultipartFile.class);
+
+    when(file.isEmpty()).thenReturn(false);
+    when(file.getBytes()).thenThrow(new IOException("Read error"));
+
+    assertThrows(
+        IllegalStateException.class,
+        () -> userService.uploadProfilePicture("john@example.com", file));
+
+    verifyNoInteractions(imageValidationService, userRepository);
+  }
+
+  @Test
+  void uploadProfilePicture_shouldCreateProfileWhenMissing() throws Exception {
+
+    byte[] imageBytes = "test-image".getBytes();
+
+    MultipartFile file = new MockMultipartFile("file", "profile.jpg", "image/jpeg", imageBytes);
+
+    User user = new User();
+    user.setEmail("john@example.com");
+
+    when(imageValidationService.validate(imageBytes)).thenReturn("image/jpeg");
+    when(userRepository.findByEmail("john@example.com")).thenReturn(Optional.of(user));
+
+    userService.uploadProfilePicture("john@example.com", file);
+
+    assertNotNull(user.getProfile());
+    assertSame(user, user.getProfile().getUser());
+    assertNotNull(user.getProfile().getProfilePicture());
+  }
+
+  @Test
+  void uploadProfilePicture_shouldThrowWhenUserDoesNotExist() throws Exception {
+
+    byte[] imageBytes = "test-image".getBytes();
+
+    MultipartFile file = new MockMultipartFile("file", "profile.jpg", "image/jpeg", imageBytes);
+
+    when(imageValidationService.validate(imageBytes)).thenReturn("image/jpeg");
+    when(userRepository.findByEmail("john@example.com")).thenReturn(Optional.empty());
+
+    assertThrows(
+        UserNotFoundException.class,
+        () -> userService.uploadProfilePicture("john@example.com", file));
+
+    verify(userRepository).findByEmail("john@example.com");
+  }
+
+  @Test
+  void getProfilePicture_shouldReturnProfilePicture() {
+
+    User user = new User();
+    user.setId(1L);
+
+    Profile profile = new Profile();
+
+    Image image = new Image();
+    image.setImageData(new byte[] {1, 2, 3});
+    image.setContentType("image/jpeg");
+    image.setFileSize(3);
+
+    profile.setProfilePicture(image);
+    user.setProfile(profile);
+
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+    ProfilePictureResponse response = userService.getProfilePicture(1L);
+
+    assertNotNull(response);
+
+    verify(userRepository).findById(1L);
+  }
+
+  @Test
+  void getProfilePicture_shouldThrowWhenProfileDoesNotExist() {
+
+    User user = new User();
+    user.setId(1L);
+
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+    assertThrows(UserNotFoundException.class, () -> userService.getProfilePicture(1L));
+  }
+
+  @Test
+  void getProfilePicture_shouldThrowWhenPictureDoesNotExist() {
+
+    User user = new User();
+    user.setId(1L);
+    user.setProfile(new Profile());
+
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+    assertThrows(UserNotFoundException.class, () -> userService.getProfilePicture(1L));
+  }
+
+  @Test
+  void getProfilePicture_shouldThrowWhenUserDoesNotExist() {
+
+    when(userRepository.findById(99L)).thenReturn(Optional.empty());
+
+    assertThrows(UserNotFoundException.class, () -> userService.getProfilePicture(99L));
+  }
+
+  @Test
+  void deleteProfilePicture_shouldDeleteExistingPicture() {
+
+    User user = new User();
+    user.setEmail("john@example.com");
+
+    Profile profile = new Profile();
+
+    Image image = new Image();
+    image.setImageData(new byte[] {1, 2, 3});
+    image.setContentType("image/jpeg");
+
+    profile.setProfilePicture(image);
+    user.setProfile(profile);
+
+    when(userRepository.findByEmail("john@example.com")).thenReturn(Optional.of(user));
+
+    userService.deleteProfilePicture("john@example.com");
+
+    assertNull(profile.getProfilePicture());
+
+    verify(userRepository).findByEmail("john@example.com");
+  }
+
+  @Test
+  void deleteProfilePicture_shouldThrowWhenProfileDoesNotExist() {
+
+    User user = new User();
+    user.setEmail("john@example.com");
+
+    when(userRepository.findByEmail("john@example.com")).thenReturn(Optional.of(user));
+
+    assertThrows(
+        UserNotFoundException.class, () -> userService.deleteProfilePicture("john@example.com"));
+  }
+
+  @Test
+  void deleteProfilePicture_shouldThrowWhenPictureDoesNotExist() {
+
+    User user = new User();
+    user.setEmail("john@example.com");
+    user.setProfile(new Profile());
+
+    when(userRepository.findByEmail("john@example.com")).thenReturn(Optional.of(user));
+
+    assertThrows(
+        UserNotFoundException.class, () -> userService.deleteProfilePicture("john@example.com"));
+  }
+
+  @Test
+  void deleteProfilePicture_shouldThrowWhenUserDoesNotExist() {
+
+    when(userRepository.findByEmail("john@example.com")).thenReturn(Optional.empty());
+
+    assertThrows(
+        UserNotFoundException.class, () -> userService.deleteProfilePicture("john@example.com"));
   }
 }

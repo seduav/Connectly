@@ -1,5 +1,8 @@
 import { useState } from 'react';
 
+import useLikes from '../../hooks/useLikes';
+import useComments from '../../hooks/useComments';
+
 import PostHeader from './PostHeader';
 import PostContent from './PostContent';
 import PostActions from './PostActions';
@@ -10,13 +13,16 @@ function UnauthenticatedPostCard({ post }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [requestedAction, setRequestedAction] = useState('');
 
+  // Get the actual likes count
+  const { likesCount, loading: likeLoading } = useLikes(post.id);
+
+  // Get the actual comments count
+  const { commentsCount } = useComments(post.id);
+
   function requireLogin(action) {
     setRequestedAction(action);
     setModalOpen(true);
   }
-
-  const likesCount = post.likesCount ?? 0;
-  const commentsCount = post.commentsCount ?? 0;
 
   function handleLike() {
     requireLogin('like posts');
@@ -50,19 +56,21 @@ function UnauthenticatedPostCard({ post }) {
           onCancel={() => {}}
         />
 
+        {/* Likes and comments counts */}
         <div className="post-engagement-summary">
           <span>
-            {likesCount} {likesCount === 1 ? 'like' : 'likes'}
+            {likesCount ?? 0} {(likesCount ?? 0) === 1 ? 'like' : 'likes'}
           </span>
 
           <button type="button" onClick={handleComment}>
-            {commentsCount} {commentsCount === 1 ? 'comment' : 'comments'}
+            {commentsCount ?? 0} {(commentsCount ?? 0) === 1 ? 'comment' : 'comments'}
           </button>
         </div>
 
+        {/* Actions require login */}
         <PostActions
           liked={false}
-          likeLoading={false}
+          likeLoading={likeLoading}
           onToggleLike={handleLike}
           onToggleComments={handleComment}
           commentsOpen={false}
@@ -73,6 +81,9 @@ function UnauthenticatedPostCard({ post }) {
         isOpen={modalOpen}
         action={requestedAction}
         onClose={() => setModalOpen(false)}
+        onLogin={() => {
+          setModalOpen(false);
+        }}
       />
     </>
   );

@@ -5,10 +5,12 @@ import static org.mockito.Mockito.*;
 
 import com.connectly.dto.request.AuthenticationRequest;
 import com.connectly.dto.response.AuthenticationResponse;
+import com.connectly.dto.response.AuthenticationResult;
 import com.connectly.entity.User;
 import com.connectly.enums.Role;
 import com.connectly.repository.UserRepository;
 import com.connectly.security.JwtService;
+import com.connectly.service.RefreshTokenService;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,6 +28,8 @@ class AuthenticationServiceImplTest {
   @Mock private PasswordEncoder passwordEncoder;
 
   @Mock private JwtService jwtService;
+
+  @Mock private RefreshTokenService refreshTokenService;
 
   @InjectMocks private AuthenticationServiceImpl authenticationService;
 
@@ -49,16 +53,25 @@ class AuthenticationServiceImplTest {
 
     when(jwtService.getExpirationTime()).thenReturn(900L);
 
-    AuthenticationResponse response = authenticationService.authenticate(request);
+    when(refreshTokenService.createRefreshToken(user)).thenReturn("test.refresh.token");
 
-    assertNotNull(response);
+    AuthenticationResult result = authenticationService.authenticate(request);
+
+    assertNotNull(result);
+    assertNotNull(result.response());
+
+    AuthenticationResponse response = result.response();
+
     assertEquals("test.jwt.token", response.getAccessToken());
     assertEquals("Bearer", response.getTokenType());
     assertEquals(900L, response.getExpiresIn());
+    assertEquals("test.refresh.token", result.refreshToken());
 
     verify(userRepository).findByEmail("john@example.com");
     verify(passwordEncoder).matches("Password123", "encodedPassword");
     verify(jwtService).generateToken(user);
+    verify(jwtService).getExpirationTime();
+    verify(refreshTokenService).createRefreshToken(user);
   }
 
   @Test
@@ -72,6 +85,7 @@ class AuthenticationServiceImplTest {
 
     verifyNoInteractions(passwordEncoder);
     verifyNoInteractions(jwtService);
+    verifyNoInteractions(refreshTokenService);
   }
 
   @Test
@@ -91,6 +105,7 @@ class AuthenticationServiceImplTest {
     assertThrows(BadCredentialsException.class, () -> authenticationService.authenticate(request));
 
     verifyNoInteractions(jwtService);
+    verifyNoInteractions(refreshTokenService);
   }
 
   @Test
@@ -109,5 +124,6 @@ class AuthenticationServiceImplTest {
 
     verifyNoInteractions(passwordEncoder);
     verifyNoInteractions(jwtService);
+    verifyNoInteractions(refreshTokenService);
   }
 }

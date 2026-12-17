@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../hooks/useAuth';
@@ -12,12 +12,21 @@ import './Auth.css';
 
 function Register() {
   const navigate = useNavigate();
-  const { register } = useAuth();
+
+  const { register, isAuthenticated } = useAuth();
   const { darkMode, setDarkMode } = useTheme();
+
+  const registrationStarted = useRef(false);
 
   useEffect(() => {
     document.title = 'Register | Connectly';
   }, []);
+
+  useEffect(() => {
+    if (isAuthenticated && !registrationStarted.current) {
+      navigate(ROUTES.HOME, { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
 
   const [formData, setFormData] = useState({
     username: '',
@@ -59,12 +68,16 @@ function Register() {
     try {
       setLoading(true);
 
+      registrationStarted.current = true;
+
       const response = await register(formData);
 
       setSuccess(response.message || SUCCESS_MESSAGES.ACCOUNT_CREATED);
 
-      setTimeout(() => navigate(ROUTES.LOGIN), 1500);
+      navigate(ROUTES.PROFILE_SETUP, { replace: true });
     } catch (err) {
+      registrationStarted.current = false;
+
       setError(err.response?.data?.message || ERROR_MESSAGES.REGISTRATION_FAILED);
     } finally {
       setLoading(false);

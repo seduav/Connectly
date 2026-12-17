@@ -7,70 +7,184 @@ import authService from '../services/authService';
 import { STORAGE_KEYS } from '../constants/storageConstants';
 import { ERROR_MESSAGES } from '../constants/messages';
 
+import { normalizeUser } from '../utils/userNormalizer';
+
+import { invalidateAuthSession } from '../services/api';
+
 function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   const loadUserRequest = useRef(null);
+  const authVersion = useRef(0);
+  const explicitLogout = useRef(false);
 
   const { isAvailable, availabilityRevision } = useBackend();
 
-  const logout = useCallback(() => {
-    authService.logout();
+  const clearAuthenticationState = useCallback(() => {
+    invalidateAuthSession();
+    authVersion.current += 1;
+
+    authService.clearLocalAuthentication();
 
     setUser(null);
     setIsAuthenticated(false);
   }, []);
 
-  const loadUser = useCallback(async () => {
-    const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+  const logout = useCallback(async () => {
+    explicitLogout.current = true;
 
-    if (!token) {
-      setUser(null);
-      setIsAuthenticated(false);
+    invalidateAuthSession();
+    authVersion.current += 1;
+
+    setUser(null);
+    setIsAuthenticated(false);
+
+    authService.clearLocalAuthentication();
+
+    try {
+      await authService.logout();
+    } catch (error) {
+      console.error('Unable to complete server-side logout:', error);
+    }
+  }, []);
+
+  const loadUser = useCallback(async () => {
+    if (explicitLogout.current) {
       return null;
     }
 
-    if (loadUserRequest.current) {
-      return loadUserRequest.current;
+    const currentVersion = authVersion.current;
+
+    if (loadUserRequest.current?.version === currentVersion) {
+      return loadUserRequest.current.promise;
     }
 
     const request = (async () => {
       try {
-        const currentUser = await authService.getCurrentUser();
+        let token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
 
-        if (localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN) !== token) {
+        if (!token) {
+          try {
+            await authService.refresh();
+          } catch (error) {
+            if (authVersion.current === currentVersion) {
+              setUser(null);
+              setIsAuthenticated(false);
+            }
+
+            if (!error.response) {
+              throw error;
+            }
+
+            return null;
+          }
+
+          if (explicitLogout.current || authVersion.current !== currentVersion) {
+            return null;
+          }
+
+          token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+        }
+
+        if (!token) {
           return null;
         }
 
-        setUser(currentUser);
+        let currentUser;
+
+        try {
+          currentUser = await authService.getCurrentUser();
+        } catch (error) {
+          if (error.response?.status !== 401) {
+            throw error;
+          }
+
+          if (explicitLogout.current || authVersion.current !== currentVersion) {
+            return null;
+          }
+
+          await authService.refresh();
+
+          if (explicitLogout.current || authVersion.current !== currentVersion) {
+            return null;
+          }
+
+          currentUser = await authService.getCurrentUser();
+        }
+
+        if (
+          explicitLogout.current ||
+          authVersion.current !== currentVersion ||
+          !localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)
+        ) {
+          return null;
+        }
+
+        const normalizedUser = normalizeUser(currentUser);
+
+        setUser(normalizedUser);
         setIsAuthenticated(true);
 
-        return currentUser;
+        return normalizedUser;
       } catch (error) {
-        console.error('Unable to load authenticated user:', error);
+        console.error('Unable to restore authenticated user:', error);
 
-        if (error.response?.status === 401) {
-          logout();
+        if (
+          !explicitLogout.current &&
+          authVersion.current === currentVersion &&
+          error.response?.status === 401
+        ) {
+          clearAuthenticationState();
         }
 
         throw error;
       }
     })();
 
-    loadUserRequest.current = request;
+    const requestEntry = {
+      version: currentVersion,
+      promise: request,
+    };
+
+    loadUserRequest.current = requestEntry;
 
     try {
       return await request;
     } finally {
-      if (loadUserRequest.current === request) {
+      if (loadUserRequest.current === requestEntry) {
         loadUserRequest.current = null;
       }
     }
-  }, [logout]);
+  }, [clearAuthenticationState]);
 
-  // Initial authentication.
+  const refreshUser = useCallback(async () => {
+    const currentVersion = authVersion.current;
+
+    if (explicitLogout.current) {
+      return null;
+    }
+
+    const updatedUser = await authService.getCurrentUser();
+
+    if (
+      explicitLogout.current ||
+      authVersion.current !== currentVersion ||
+      !localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)
+    ) {
+      return null;
+    }
+
+    const normalizedUser = normalizeUser(updatedUser);
+
+    setUser(normalizedUser);
+    setIsAuthenticated(true);
+
+    return normalizedUser;
+  }, []);
+
+  // Initial authentication restoration.
   useEffect(() => {
     let mounted = true;
 
@@ -78,7 +192,7 @@ function AuthProvider({ children }) {
       try {
         await loadUser();
       } catch {
-        // Preserve the token during backend downtime.
+        // Preserve local authentication during temporary backend failures.
       } finally {
         if (mounted) {
           setLoading(false);
@@ -93,22 +207,14 @@ function AuthProvider({ children }) {
     };
   }, [loadUser]);
 
-  // Restore authentication after successful backend health checks.
+  // Restore authentication when the backend becomes available.
   useEffect(() => {
-    if (!isAvailable || loading || isAuthenticated) {
-      return;
-    }
-
-    const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
-
-    if (!token) {
+    if (explicitLogout.current || !isAvailable || loading || isAuthenticated) {
       return;
     }
 
     const timeoutId = setTimeout(() => {
-      loadUser().catch(() => {
-        // Retry on the next successful backend health check.
-      });
+      loadUser().catch(() => {});
     }, 0);
 
     return () => clearTimeout(timeoutId);
@@ -117,7 +223,7 @@ function AuthProvider({ children }) {
   // Handle unauthorized responses.
   useEffect(() => {
     function handleUnauthorized() {
-      logout();
+      clearAuthenticationState();
     }
 
     window.addEventListener('connectly:unauthorized', handleUnauthorized);
@@ -125,10 +231,16 @@ function AuthProvider({ children }) {
     return () => {
       window.removeEventListener('connectly:unauthorized', handleUnauthorized);
     };
-  }, [logout]);
+  }, [clearAuthenticationState]);
 
   const login = async (credentials) => {
+    explicitLogout.current = false;
+
+    invalidateAuthSession();
+    authVersion.current += 1;
+
     await authService.login(credentials);
+
     await loadUser();
 
     if (!localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)) {
@@ -137,20 +249,29 @@ function AuthProvider({ children }) {
   };
 
   const register = async (userData) => {
-    return authService.register(userData);
+    const response = await authService.register(userData);
+
+    await login({
+      email: userData.email,
+      password: userData.password,
+    });
+
+    return response;
   };
 
   const updateProfile = async (profileData) => {
     const updatedProfile = await authService.updateProfile(profileData);
 
-    setUser((currentUser) => ({
-      ...currentUser,
-      firstName: updatedProfile.firstName,
-      lastName: updatedProfile.lastName,
-      bio: updatedProfile.bio,
-      profilePictureUrl: updatedProfile.profilePictureUrl,
-      dateOfBirth: updatedProfile.dateOfBirth,
-    }));
+    setUser((currentUser) => {
+      if (!currentUser) {
+        return currentUser;
+      }
+
+      return normalizeUser({
+        ...currentUser,
+        ...updatedProfile,
+      });
+    });
 
     return updatedProfile;
   };
@@ -163,6 +284,7 @@ function AuthProvider({ children }) {
     register,
     logout,
     updateProfile,
+    refreshUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

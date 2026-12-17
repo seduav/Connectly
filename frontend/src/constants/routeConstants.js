@@ -4,6 +4,9 @@ export const ROUTES = {
   LOGIN: '/login',
   REGISTER: '/register',
 
+  // Onboarding
+  PROFILE_SETUP: '/profile-setup',
+
   // Authenticated routes
   HOME: '/home',
   EXPLORE: '/home/explore',

@@ -153,7 +153,7 @@ class ProtectedEndpointTest {
         .andExpect(jsonPath("$.firstName").value("Jane"))
         .andExpect(jsonPath("$.lastName").value("Doe"))
         .andExpect(jsonPath("$.bio").value("Updated profile"))
-        .andExpect(jsonPath("$.profilePictureUrl").value("https://example.com/photo.jpg"))
+        .andExpect(jsonPath("$.profilePictureAvailable").value(false))
         .andExpect(jsonPath("$.dateOfBirth").value("2000-05-15"));
   }
 

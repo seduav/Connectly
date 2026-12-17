@@ -18,14 +18,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
 class UserProfileServiceTest {
 
   @Mock private UserRepository userRepository;
-
-  @Mock private PasswordEncoder passwordEncoder;
 
   @Mock private UserMapper userMapper;
 
@@ -42,10 +39,10 @@ class UserProfileServiceTest {
 
     user.setProfile(profile);
 
-    ProfileResponse expectedResponse = new ProfileResponse("John", "Smith", null, null, null);
+    ProfileResponse expectedResponse =
+        new ProfileResponse("John", "Smith", null, false, null, null);
 
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-
     when(userMapper.toProfileResponse(profile)).thenReturn(expectedResponse);
 
     ProfileResponse actualResponse = userService.getUserProfile(1L);
@@ -67,23 +64,13 @@ class UserProfileServiceTest {
     user.setProfile(profile);
 
     ProfileUpdateRequest request =
-        new ProfileUpdateRequest(
-            "Jane",
-            "Doe",
-            "Hello Connectly!",
-            "https://example.com/profile.jpg",
-            LocalDate.of(2000, 5, 15));
+        new ProfileUpdateRequest("Jane", "Doe", "Hello Connectly!", LocalDate.of(2000, 5, 15));
 
     ProfileResponse expectedResponse =
         new ProfileResponse(
-            "Jane",
-            "Doe",
-            "Hello Connectly!",
-            "https://example.com/profile.jpg",
-            LocalDate.of(2000, 5, 15));
+            "Jane", "Doe", "Hello Connectly!", false, null, LocalDate.of(2000, 5, 15));
 
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-
     when(userMapper.toProfileResponse(profile)).thenReturn(expectedResponse);
 
     ProfileResponse actualResponse = userService.updateUserProfile(1L, request);
@@ -91,7 +78,7 @@ class UserProfileServiceTest {
     assertEquals("Jane", profile.getFirstName());
     assertEquals("Doe", profile.getLastName());
     assertEquals("Hello Connectly!", profile.getBio());
-    assertEquals("https://example.com/profile.jpg", profile.getProfilePictureUrl());
+    assertNull(profile.getProfilePicture());
     assertEquals(LocalDate.of(2000, 5, 15), profile.getDateOfBirth());
 
     assertEquals(expectedResponse, actualResponse);
@@ -108,7 +95,6 @@ class UserProfileServiceTest {
     assertThrows(UserNotFoundException.class, () -> userService.getUserProfile(99L));
 
     verify(userRepository).findById(99L);
-
     verifyNoInteractions(userMapper);
   }
 
@@ -117,8 +103,7 @@ class UserProfileServiceTest {
 
     User user = new User();
 
-    ProfileUpdateRequest request =
-        new ProfileUpdateRequest("Alex", "Brown", "New profile", null, null);
+    ProfileUpdateRequest request = new ProfileUpdateRequest("Alex", "Brown", "New profile", null);
 
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
@@ -131,7 +116,8 @@ class UserProfileServiceTest {
                   updatedProfile.getFirstName(),
                   updatedProfile.getLastName(),
                   updatedProfile.getBio(),
-                  updatedProfile.getProfilePictureUrl(),
+                  updatedProfile.getProfilePicture() != null,
+                  null,
                   updatedProfile.getDateOfBirth());
             });
 
@@ -143,6 +129,7 @@ class UserProfileServiceTest {
     assertEquals("Alex", response.getFirstName());
     assertEquals("Brown", response.getLastName());
     assertEquals("New profile", response.getBio());
+    assertFalse(response.isProfilePictureAvailable());
 
     verify(userRepository).findById(1L);
     verify(userMapper).toProfileResponse(user.getProfile());
@@ -151,16 +138,14 @@ class UserProfileServiceTest {
   @Test
   void updateUserProfile_shouldThrowExceptionWhenUserDoesNotExist() {
 
-    ProfileUpdateRequest request = new ProfileUpdateRequest("John", "Smith", "Bio", null, null);
+    ProfileUpdateRequest request = new ProfileUpdateRequest("John", "Smith", "Bio", null);
 
     when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
     assertThrows(UserNotFoundException.class, () -> userService.updateUserProfile(99L, request));
 
     verify(userRepository).findById(99L);
-
     verifyNoInteractions(userMapper);
-
     verify(userRepository, never()).save(any(User.class));
   }
 }

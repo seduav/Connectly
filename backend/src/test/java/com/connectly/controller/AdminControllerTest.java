@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.connectly.entity.User;
 import com.connectly.enums.Role;
 import com.connectly.repository.UserRepository;
-import com.connectly.util.TestJsonLoader;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -103,7 +102,12 @@ class AdminControllerTest {
   @Test
   void updateUserStatus_shouldDisableUserForAdmin() throws Exception {
 
-    String request = TestJsonLoader.load("testdata/admin/update-user-status.json");
+    String request =
+        """
+                {
+                    "enabled": false
+                }
+                """;
 
     mockMvc
         .perform(
@@ -121,7 +125,12 @@ class AdminControllerTest {
   @Test
   void updateUserRole_shouldChangeRoleForAdmin() throws Exception {
 
-    String request = TestJsonLoader.load("testdata/admin/update-user-role.json");
+    String request =
+        """
+                {
+                    "role": "ADMIN"
+                }
+                """;
 
     mockMvc
         .perform(

@@ -14,7 +14,7 @@ class ProfileTest {
     assertNull(profile.getFirstName());
     assertNull(profile.getLastName());
     assertNull(profile.getBio());
-    assertNull(profile.getProfilePictureUrl());
+    assertNull(profile.getProfilePicture());
     assertNull(profile.getDateOfBirth());
     assertNull(profile.getUser());
   }

@@ -26,12 +26,6 @@ public class ProfileUpdateRequest {
   @Size(max = 500, message = "Bio must not exceed 500 characters")
   private String bio;
 
-  @Size(max = 500, message = "Profile picture URL must not exceed 500 characters")
-  @jakarta.validation.constraints.Pattern(
-      regexp = "^(https?://.*)?$",
-      message = "Profile picture URL must start with http:// or https://")
-  private String profilePictureUrl;
-
   @Past(message = "Date of birth must be in the past")
   private LocalDate dateOfBirth;
 }

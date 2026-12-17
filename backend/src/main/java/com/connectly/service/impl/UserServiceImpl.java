@@ -3,11 +3,13 @@ package com.connectly.service.impl;
 import com.connectly.dto.request.ProfileUpdateRequest;
 import com.connectly.dto.request.RegistrationRequest;
 import com.connectly.dto.response.CurrentUserResponse;
+import com.connectly.dto.response.ProfilePictureResponse;
 import com.connectly.dto.response.ProfileResponse;
 import com.connectly.dto.response.PublicProfileResponse;
 import com.connectly.dto.response.RegistrationResponse;
 import com.connectly.dto.response.UserResponse;
 import com.connectly.dto.response.UserSuggestionResponse;
+import com.connectly.entity.Image;
 import com.connectly.entity.Profile;
 import com.connectly.entity.User;
 import com.connectly.enums.Role;
@@ -16,16 +18,21 @@ import com.connectly.exception.DuplicateUsernameException;
 import com.connectly.exception.UserNotFoundException;
 import com.connectly.mapper.UserMapper;
 import com.connectly.repository.CommentRepository;
+import com.connectly.repository.ImageRepository;
 import com.connectly.repository.PostLikeRepository;
 import com.connectly.repository.PostRepository;
 import com.connectly.repository.UserRepository;
+import com.connectly.service.ImageValidationService;
 import com.connectly.service.UserService;
+import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @RequiredArgsConstructor
@@ -39,6 +46,9 @@ public class UserServiceImpl implements UserService {
   private final PostRepository postRepository;
   private final CommentRepository commentRepository;
   private final PostLikeRepository postLikeRepository;
+  private final ImageRepository imageRepository;
+
+  private final ImageValidationService imageValidationService;
 
   @Override
   @Transactional
@@ -229,7 +239,6 @@ public class UserServiceImpl implements UserService {
     profile.setFirstName(request.getFirstName().trim());
     profile.setLastName(request.getLastName().trim());
     profile.setBio(request.getBio());
-    profile.setProfilePictureUrl(request.getProfilePictureUrl());
     profile.setDateOfBirth(request.getDateOfBirth());
   }
 
@@ -250,5 +259,69 @@ public class UserServiceImpl implements UserService {
   private String normalizeEmail(String email) {
 
     return email.trim().toLowerCase(Locale.ROOT);
+  }
+
+  @Override
+  @Transactional
+  public void uploadProfilePicture(String email, MultipartFile file) {
+
+    if (file == null || file.isEmpty()) {
+      throw new IllegalArgumentException("Profile picture cannot be empty");
+    }
+
+    try {
+      byte[] imageBytes = file.getBytes();
+
+      String contentType = imageValidationService.validate(imageBytes);
+
+      User user = findUserByEmail(email);
+
+      Profile profile = getOrCreateProfile(user);
+
+      Image image = new Image();
+
+      image.setImageData(imageBytes);
+      image.setContentType(contentType);
+      image.setFileSize(imageBytes.length);
+
+      // Replace the existing profile picture.
+      profile.setProfilePicture(image);
+
+      // User/profile are managed JPA entities.
+      // CascadeType.ALL persists the new image.
+
+    } catch (IOException e) {
+      throw new IllegalStateException("Could not process profile picture", e);
+    }
+  }
+
+  @Override
+  public ProfilePictureResponse getProfilePicture(Long userId) {
+
+    User user = findUserById(userId);
+    Profile profile = user.getProfile();
+
+    if (profile == null || profile.getProfilePicture() == null) {
+      throw new UserNotFoundException("Profile picture not found");
+    }
+
+    Image image = profile.getProfilePicture();
+
+    return new ProfilePictureResponse(
+        image.getImageData(), MediaType.parseMediaType(image.getContentType()));
+  }
+
+  @Override
+  @Transactional
+  public void deleteProfilePicture(String email) {
+
+    User user = findUserByEmail(email);
+    Profile profile = user.getProfile();
+
+    if (profile == null || profile.getProfilePicture() == null) {
+      throw new UserNotFoundException("Profile picture not found");
+    }
+
+    profile.setProfilePicture(null);
   }
 }

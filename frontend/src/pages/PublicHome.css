@@ -1,31 +1,6 @@
 /* =========================================
-   CONNECTLY - PUBLIC HOMEPAGE
+   HEADER
 ========================================= */
-
-.public-home {
-  display: block;
-  width: 100%;
-  min-height: 100vh;
-  overflow-x: hidden;
-}
-
-/* Header */
-
-.public-header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  width: 100%;
-  min-height: 75px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 25px;
-  padding: 12px 7%;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
 
 .public-brand {
   margin: 0;
@@ -45,7 +20,7 @@
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
-  transition: color 0.2s;
+  transition: color 0.2s ease;
 }
 
 .public-header-nav a:hover,
@@ -68,7 +43,7 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
 }
 
 .public-login-button {
@@ -93,26 +68,9 @@
   box-shadow: 0 5px 15px rgba(152, 103, 213, 0.2);
 }
 
-/* Main */
-
-.public-main {
-  width: 100%;
-  max-width: 1250px;
-  box-sizing: border-box;
-  margin: 0 auto;
-  padding: 0 30px;
-}
-
-/* Hero */
-
-.public-hero {
-  min-height: 520px;
-  display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  align-items: center;
-  gap: 55px;
-  padding: 65px 35px;
-}
+/* =========================================
+   HERO CONTENT
+========================================= */
 
 .public-hero-content {
   max-width: 570px;
@@ -184,14 +142,16 @@
   font-size: 11px;
 }
 
-/* Hero visual */
+/* =========================================
+   HERO VISUAL
+========================================= */
 
 .public-hero-visual {
+  position: relative;
   min-height: 350px;
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
   border-radius: 35px;
   background: linear-gradient(145deg, #f1e5fb, #fce9f1);
 }
@@ -286,8 +246,8 @@
 }
 
 .hero-decoration-two {
-  right: 25px;
   top: 80px;
+  right: 25px;
 }
 
 .hero-decoration-three {
@@ -295,7 +255,9 @@
   left: 35px;
 }
 
-/* Feed */
+/* =========================================
+   PUBLIC FEED
+========================================= */
 
 .public-feed-section {
   max-width: 760px;
@@ -318,10 +280,10 @@
 
 .public-feed-heading h2 {
   margin: 0 0 8px;
+  color: var(--text);
   font-family: 'Nunito', sans-serif;
   font-size: 27px;
   font-weight: 900;
-  color: var(--text);
 }
 
 .public-feed-heading p {
@@ -334,6 +296,8 @@
 .public-feed-section .posts-list {
   width: 100%;
 }
+
+/* Feed status and empty state */
 
 .public-feed-status,
 .public-empty-feed {
@@ -364,9 +328,9 @@
 
 .public-empty-feed h3 {
   margin: 0;
+  color: var(--text);
   font-family: 'Nunito', sans-serif;
   font-size: 20px;
-  color: var(--text);
 }
 
 /* Feed CTA */
@@ -392,14 +356,16 @@
 }
 
 .public-feed-cta p {
-  margin: 0 auto 20px;
   max-width: 400px;
+  margin: 0 auto 20px;
   color: var(--text-secondary);
   font-size: 12px;
   line-height: 1.8;
 }
 
-/* About */
+/* =========================================
+   ABOUT SECTION
+========================================= */
 
 .public-about {
   padding: 70px 15px 90px;
@@ -422,6 +388,10 @@
   line-height: 1.4;
 }
 
+/* =========================================
+   FEATURE GRID
+========================================= */
+
 .public-feature-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -437,8 +407,8 @@
   background: var(--surface);
   box-shadow: var(--soft-shadow);
   transition:
-    transform 0.2s,
-    border-color 0.2s;
+    transform 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .public-feature-card:hover {
@@ -472,148 +442,9 @@
   line-height: 1.9;
 }
 
-/* Footer */
-
-.public-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 20px;
-  padding: 25px 7%;
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-}
-
-.public-footer .brand {
-  margin: 0;
-  font-size: 19px;
-}
-
-.public-footer > p {
-  color: var(--text-secondary);
-  font-size: 10px;
-}
-
-.public-footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-}
-
-/* Responsive */
-
-@media (max-width: 800px) {
-  .public-hero {
-    grid-template-columns: 1fr;
-    gap: 35px;
-    padding: 55px 15px;
-  }
-
-  .public-hero-content {
-    max-width: 650px;
-  }
-
-  .public-hero-visual {
-    min-height: 330px;
-  }
-
-  .public-feature-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .public-feature-card {
-    padding: 23px;
-  }
-}
-
-@media (max-width: 600px) {
-  .public-header {
-    min-height: 65px;
-    padding: 10px 15px;
-    gap: 10px;
-  }
-
-  .public-header-nav {
-    display: none;
-  }
-
-  .public-header-actions {
-    gap: 7px;
-  }
-
-  .public-login-button,
-  .public-register-button {
-    min-width: auto;
-    padding: 10px 12px;
-    font-size: 10px;
-  }
-
-  .public-main {
-    padding: 0 13px;
-  }
-
-  .public-hero {
-    min-height: auto;
-    padding: 45px 5px;
-  }
-
-  .public-hero-content h1 {
-    font-size: 37px;
-    letter-spacing: -1.5px;
-  }
-
-  .public-hero-content > p {
-    font-size: 13px;
-  }
-
-  .public-hero-visual {
-    min-height: 290px;
-  }
-
-  .hero-visual-card {
-    width: 85%;
-  }
-
-  .hero-visual-image {
-    height: 155px;
-  }
-
-  .public-feed-heading {
-    align-items: flex-start;
-  }
-
-  .public-feed-heading h2 {
-    font-size: 22px;
-  }
-
-  .public-feed-heading > .create-button {
-    padding: 10px;
-    font-size: 10px;
-  }
-
-  .public-about {
-    padding: 50px 0 60px;
-  }
-
-  .public-about > h2 {
-    font-size: 24px;
-  }
-
-  .public-footer {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 25px 18px;
-  }
-
-  .public-footer-links {
-    gap: 13px;
-  }
-}
-
-/* =====================================
-   PUBLIC FEATURES - FIXED LAYOUT
-===================================== */
+/* =========================================
+   PUBLIC FEATURES - VERTICAL LAYOUT
+========================================= */
 
 .public-features {
   display: flex;
@@ -678,76 +509,28 @@
   overflow-wrap: break-word;
 }
 
-/* =====================================
-   PUBLIC LOGIN BUTTON
-===================================== */
+/* =========================================
+   PUBLIC SIDEBAR
+========================================= */
 
-.public-sidebar-bottom .public-login-button {
-  display: block;
-  width: 100%;
-  padding: 12px 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+/* Sidebar container */
+
+.public-home-shell > aside.public-sidebar {
+  position: relative;
+  z-index: 3;
   background: var(--surface);
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 700;
-  text-align: center;
-  cursor: pointer;
-  transition: 0.2s ease;
 }
-
-.public-sidebar-bottom .public-login-button:hover {
-  background: var(--lavender);
-  color: var(--primary);
-}
-
-/* =====================================
-   PUBLIC SIDEBAR INTRO
-===================================== */
-
-.public-sidebar-intro h3 {
-  font-size: 15px;
-  font-weight: 800;
-  line-height: 1.4;
-}
-
-.public-sidebar-intro p {
-  font-size: 12px;
-  line-height: 1.7;
-}
-
-/* =====================================
-   MOBILE FEATURE LAYOUT
-===================================== */
-
-@media (max-width: 600px) {
-  .public-features {
-    padding: 17px;
-  }
-
-  .public-feature-item {
-    gap: 11px;
-  }
-
-  .public-feature-text p {
-    font-size: 12px;
-  }
-}
-
-/* =====================================
-   PUBLIC LEFT SIDEBAR FIX
-===================================== */
 
 .app-shell > .sidebar {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  padding: 25px 20px;
   gap: 0;
+  padding: 25px 20px;
 }
 
-/* Brand */
+/* Sidebar brand */
+
 .app-shell > .sidebar > .brand {
   display: flex;
   align-items: center;
@@ -756,7 +539,8 @@
   text-decoration: none;
 }
 
-/* Welcome card */
+/* Sidebar welcome card */
+
 .public-sidebar-intro {
   display: block;
   padding: 18px 15px;
@@ -781,7 +565,8 @@
   line-height: 1.8;
 }
 
-/* Discover heading */
+/* Sidebar discover heading */
+
 .app-shell > .sidebar > .nav-heading {
   margin: 0 0 12px;
   padding-left: 10px;
@@ -791,7 +576,8 @@
   letter-spacing: 1.5px;
 }
 
-/* Navigation */
+/* Sidebar navigation */
+
 .app-shell > .sidebar > .navigation {
   display: flex;
   flex-direction: column;
@@ -830,7 +616,10 @@
   font-size: 19px;
 }
 
-/* Bottom actions */
+/* =========================================
+   SIDEBAR BOTTOM ACTIONS
+========================================= */
+
 .public-sidebar-bottom {
   display: flex;
   flex-direction: column;
@@ -845,6 +634,8 @@
   min-height: 44px;
   margin: 0;
 }
+
+/* Sidebar login button */
 
 .public-sidebar-bottom .public-login-button {
   display: flex;
@@ -869,27 +660,9 @@
   color: var(--primary);
 }
 
-/* Sidebar footer */
-.app-shell > .sidebar > .sidebar-footer {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 25px;
-  padding-top: 17px;
-  border-top: 1px solid var(--border);
-  color: var(--text-secondary);
-  font-size: 10px;
-  line-height: 1.6;
-}
-
-/* Mobile */
-@media (max-width: 950px) {
-  .app-shell > .sidebar {
-    display: none;
-  }
-}
-
-/* PUBLIC SIDEBAR THEME SWITCH */
+/* =========================================
+   SIDEBAR THEME SWITCH
+========================================= */
 
 .public-theme-toggle {
   display: flex;
@@ -919,4 +692,386 @@
   color: var(--text-secondary);
   font-size: 10px;
   font-weight: 800;
+}
+
+/* =========================================
+   SIDEBAR FOOTER
+========================================= */
+
+.app-shell > .sidebar > .sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 25px;
+  padding-top: 17px;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* =========================================
+   MAIN HOMEPAGE SHELL
+========================================= */
+
+.public-home-shell {
+  --panel-radius: 18px;
+  --panel-gap: 8px;
+  --top-bar-height: 48px;
+
+  background: var(--surface);
+}
+
+/* =========================================
+   CENTER TOP BAR
+========================================= */
+
+.public-home-shell > .center-top-bar {
+  position: absolute !important;
+  top: 0;
+  left: 250px;
+  right: 290px;
+
+  display: block;
+  height: 48px !important;
+  min-height: 48px !important;
+
+  box-sizing: border-box;
+  background: var(--surface);
+  border: none;
+  border-radius: 0;
+
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* =========================================
+   MAIN CONTENT PANEL
+========================================= */
+
+.public-home-shell > main.main-content {
+  grid-column: 2;
+  grid-row: 1;
+
+  position: relative;
+  z-index: 4;
+
+  min-width: 0;
+  min-height: 0;
+
+  height: calc(100% - 64px);
+  margin: 48px 8px 8px;
+  padding-top: 0;
+
+  box-sizing: border-box;
+
+  background: var(--background);
+  border-radius: var(--panel-radius);
+  overflow: hidden;
+}
+
+/* =========================================
+   LEFT SIDEBAR
+========================================= */
+
+.public-home-shell > aside.public-sidebar {
+  position: relative;
+  z-index: 3;
+  background: var(--surface);
+}
+
+/* =========================================
+   RIGHT SIDEBAR
+========================================= */
+
+.public-home-shell > aside.public-right-sidebar {
+  position: relative;
+  z-index: 3;
+  padding-top: 40px;
+  box-sizing: border-box;
+  background: var(--surface);
+}
+
+/* =========================================
+   RIGHT SIDEBAR JOIN CARD
+========================================= */
+
+.public-home-shell .public-join-card .public-join-icon {
+  margin-bottom: 22px;
+}
+
+.public-home-shell .public-join-card h3 {
+  margin-bottom: 18px;
+  line-height: 1.5;
+}
+
+.public-home-shell .public-join-card p {
+  margin-top: 0;
+  margin-bottom: 30px;
+  line-height: 1.9;
+}
+
+.public-home-shell .public-join-card .create-button {
+  margin-top: 5px;
+}
+
+/* =========================================
+   FEED SCROLL AREA
+========================================= */
+
+.public-home-shell .feed-scroll-area {
+  flex: 1;
+  min-height: 0;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  border-radius: 0;
+}
+
+/* =========================================
+   BOTTOM FOOTER
+========================================= */
+
+.public-home-shell > footer.app-frame-footer {
+  position: relative;
+  z-index: 5;
+
+  min-height: 48px;
+
+  padding-left: 60px !important;
+  padding-right: 45px !important;
+
+  box-sizing: border-box;
+  background: var(--surface);
+}
+
+/* Footer text */
+
+.public-home-shell > .app-frame-footer {
+  font-size: 11px;
+}
+
+.public-home-shell .app-frame-footer-links {
+  margin-right: 15px;
+}
+
+.public-home-shell .app-frame-footer-links a {
+  font-size: 11px;
+}
+
+.public-home-shell .app-frame-footer > span {
+  font-size: 11px;
+}
+
+/* =========================================
+   LARGE TABLETS AND SMALL DESKTOPS
+   MAX WIDTH: 1150px
+========================================= */
+
+@media (max-width: 1150px) {
+  .public-home-shell > .center-top-bar {
+    left: 215px;
+    right: 0;
+  }
+}
+
+/* =========================================
+   TABLETS
+   MAX WIDTH: 950px
+========================================= */
+
+@media (max-width: 950px) {
+  /* Hide desktop left sidebar */
+
+  .app-shell > .sidebar {
+    display: none;
+  }
+
+  /* Adjust top bar */
+
+  .public-home-shell > .center-top-bar {
+    left: 75px;
+    right: 0;
+  }
+}
+
+/* =========================================
+   TABLETS AND SMALLER SCREENS
+   MAX WIDTH: 800px
+========================================= */
+
+@media (max-width: 800px) {
+  /* Hero layout */
+
+  .public-hero {
+    grid-template-columns: 1fr;
+    gap: 35px;
+    padding: 55px 15px;
+  }
+
+  .public-hero-content {
+    max-width: 650px;
+  }
+
+  .public-hero-visual {
+    min-height: 330px;
+  }
+
+  /* Feature cards */
+
+  .public-feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .public-feature-card {
+    padding: 23px;
+  }
+}
+
+/* =========================================
+   MOBILE DEVICES
+   MAX WIDTH: 600px
+========================================= */
+
+@media (max-width: 600px) {
+  /* =====================================
+     HEADER
+  ===================================== */
+
+  .public-header {
+    min-height: 65px;
+    padding: 10px 15px;
+    gap: 10px;
+  }
+
+  .public-header-nav {
+    display: none;
+  }
+
+  .public-header-actions {
+    gap: 7px;
+  }
+
+  .public-login-button,
+  .public-register-button {
+    min-width: auto;
+    padding: 10px 12px;
+    font-size: 10px;
+  }
+
+  /* =====================================
+     MAIN CONTENT
+  ===================================== */
+
+  .public-main {
+    padding: 0 13px;
+  }
+
+  /* =====================================
+     HERO
+  ===================================== */
+
+  .public-hero {
+    min-height: auto;
+    padding: 45px 5px;
+  }
+
+  .public-hero-content h1 {
+    font-size: 37px;
+    letter-spacing: -1.5px;
+  }
+
+  .public-hero-content > p {
+    font-size: 13px;
+  }
+
+  .public-hero-visual {
+    min-height: 290px;
+  }
+
+  .hero-visual-card {
+    width: 85%;
+  }
+
+  .hero-visual-image {
+    height: 155px;
+  }
+
+  /* =====================================
+     FEED
+  ===================================== */
+
+  .public-feed-heading {
+    align-items: flex-start;
+  }
+
+  .public-feed-heading h2 {
+    font-size: 22px;
+  }
+
+  .public-feed-heading > .create-button {
+    padding: 10px;
+    font-size: 10px;
+  }
+
+  /* =====================================
+     ABOUT
+  ===================================== */
+
+  .public-about {
+    padding: 50px 0 60px;
+  }
+
+  .public-about > h2 {
+    font-size: 24px;
+  }
+
+  /* =====================================
+     FEATURE ITEMS
+  ===================================== */
+
+  .public-features {
+    padding: 17px;
+  }
+
+  .public-feature-item {
+    gap: 11px;
+  }
+
+  .public-feature-text p {
+    font-size: 12px;
+  }
+
+  /* =====================================
+     FOOTER
+  ===================================== */
+
+  .public-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 25px 18px;
+  }
+
+  .public-footer-links {
+    gap: 13px;
+  }
+
+  /* =====================================
+     MAIN ROUNDED PANEL
+  ===================================== */
+
+  .public-home-shell > main.main-content {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding-top: 0;
+    border-radius: 0;
+  }
+
+  /* Hide desktop top bar */
+
+  .public-home-shell > .center-top-bar {
+    display: none !important;
+  }
 }

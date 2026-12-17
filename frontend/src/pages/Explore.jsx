@@ -7,7 +7,7 @@ import { getInitials } from '../utils/userUtils';
 import { getProfileRoute } from '../constants/routeConstants';
 
 function Explore() {
-  const { suggestions = [] } = useOutletContext();
+  const { suggestions = [], posts = [] } = useOutletContext();
 
   useEffect(() => {
     document.title = 'Explore | Connectly';
@@ -25,20 +25,37 @@ function Explore() {
         </div>
       </div>
 
-      <div className="suggestions-list">
-        {suggestions.map((person) => (
-          <Link to={getProfileRoute(person.username)} className="suggestion" key={person.username}>
-            <Avatar initials={getInitials(person.firstName, person.lastName)} color="lavender" />
+      <div className="suggestions-list explore-list">
+        {suggestions.map((person) => {
+          const postCount = posts.filter((post) => post.authorUsername === person.username).length;
 
-            <div className="suggestion-info">
-              <strong>{person.username}</strong>
+          return (
+            <Link
+              to={getProfileRoute(person.username)}
+              className="suggestion explore-suggestion"
+              key={person.username}
+            >
+              <Avatar
+                initials={getInitials(person.firstName, person.lastName)}
+                profilePictureUrl={person.profilePictureUrl}
+                color="lavender"
+              />
 
-              <span>
-                {person.firstName} {person.lastName}
-              </span>
-            </div>
-          </Link>
-        ))}
+              <div className="suggestion-info explore-user-info">
+                <strong>{person.username}</strong>
+
+                <span>
+                  {person.firstName} {person.lastName}
+                </span>
+              </div>
+
+              <div className="explore-post-count">
+                <strong>{postCount}</strong>
+                <span>{postCount === 1 ? ' Post' : ' Posts'}</span>
+              </div>
+            </Link>
+          );
+        })}
 
         {suggestions.length === 0 && <p>No suggestions available.</p>}
       </div>

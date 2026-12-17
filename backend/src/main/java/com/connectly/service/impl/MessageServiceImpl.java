@@ -223,7 +223,10 @@ public class MessageServiceImpl implements MessageService {
 
     Profile profile = otherParticipant.getProfile();
 
-    String profilePictureUrl = profile != null ? profile.getProfilePictureUrl() : null;
+    String profilePictureUrl =
+        profile != null && profile.getProfilePicture() != null
+            ? "/api/users/" + otherParticipant.getId() + "/profile/picture"
+            : null;
 
     long unreadCount =
         messageRepository.countByConversation_IdAndSender_IdNotAndReadFalse(

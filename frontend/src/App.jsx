@@ -9,6 +9,8 @@ import ProtectedRoute from './routes/ProtectedRoute';
 
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ProfileSetup from './pages/ProfileSetup';
+
 import PublicHome from './pages/PublicHome';
 import Dashboard from './pages/Dashboard';
 import Explore from './pages/Explore';
@@ -17,8 +19,8 @@ import Messages from './pages/Messages';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
 import Info from './pages/Info';
-import BackendUnavailable from './components/common/BackendUnavailable.jsx';
 
+import BackendUnavailable from './components/common/BackendUnavailable.jsx';
 import DashboardLayout from './components/layout/DashboardLayout';
 
 import { ROUTES } from './constants/routeConstants';
@@ -56,25 +58,27 @@ function App() {
       <Routes>
         {/* Public homepage */}
         <Route
-          path="/"
+          path={ROUTES.PUBLIC_HOME}
           element={isAuthenticated ? <Navigate to={ROUTES.HOME} replace /> : <PublicHome />}
         />
 
         {/* Authentication */}
         <Route
-          path="/login"
+          path={ROUTES.LOGIN}
           element={isAuthenticated ? <Navigate to={ROUTES.HOME} replace /> : <Login />}
         />
 
-        <Route
-          path="/register"
-          element={isAuthenticated ? <Navigate to={ROUTES.HOME} replace /> : <Register />}
-        />
+        {/* Registration manages its own authenticated redirect */}
+        <Route path={ROUTES.REGISTER} element={<Register />} />
 
         {/* Protected application */}
         <Route element={<ProtectedRoute />}>
+          {/* Profile onboarding without dashboard layout */}
+          <Route path={ROUTES.PROFILE_SETUP} element={<ProfileSetup />} />
+
+          {/* Main application */}
           <Route
-            path="/home"
+            path={ROUTES.HOME}
             element={
               <MessagesProvider>
                 <DashboardLayout />
@@ -106,7 +110,7 @@ function App() {
         </Route>
 
         {/* Unknown routes */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to={ROUTES.PUBLIC_HOME} replace />} />
       </Routes>
     </ThemeProvider>
   );

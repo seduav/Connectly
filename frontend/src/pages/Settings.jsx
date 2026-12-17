@@ -1,30 +1,128 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '../hooks/useAuth';
 import { useOutletContext } from 'react-router-dom';
 
-import { THEMES, USER_ROLES, ACCOUNT_STATUS } from '../constants/appConstants';
+import userService from '../services/userService';
 
-import { VALIDATION, VALIDATION_PATTERNS } from '../constants/validationConstants';
+import { API_CONFIG } from '../constants/apiConstants';
 
-import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '../constants/messages';
+import { THEMES } from '../constants/appConstants';
+
+import { VALIDATION } from '../constants/validationConstants';
+
+import { ERROR_MESSAGES } from '../constants/messages';
+
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 function createInitialFormData(user) {
   return {
     firstName: user?.firstName || '',
     lastName: user?.lastName || '',
     bio: user?.profile?.bio || user?.bio || '',
-    profilePictureUrl: user?.profile?.profilePictureUrl || user?.profilePictureUrl || '',
     dateOfBirth: user?.profile?.dateOfBirth || user?.dateOfBirth || '',
   };
 }
 
-function ProfileSettingsForm({ user, updateProfile }) {
+function ProfileSettingsForm({ user, updateProfile, refreshUser }) {
   const [formData, setFormData] = useState(() => createInitialFormData(user));
 
   const [saving, setSaving] = useState(false);
+  const [pictureLoading, setPictureLoading] = useState(false);
+
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
+
+  const [profilePicture, setProfilePicture] = useState(null);
+  const [preview, setPreview] = useState('');
+
+  const [pictureVersion, setPictureVersion] = useState(0);
+
+  const previewUrlRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  function clearPreview() {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+
+    setPreview('');
+  }
+
+  function handlePictureChange(event) {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    setError('');
+    setSuccess('');
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setError('Please select a JPG, PNG or WebP image.');
+      event.target.value = '';
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_SIZE || file.size === 0) {
+      setError('Image size must not exceed 5 MB.');
+      event.target.value = '';
+      return;
+    }
+
+    clearPreview();
+
+    const objectUrl = URL.createObjectURL(file);
+
+    previewUrlRef.current = objectUrl;
+
+    setProfilePicture(file);
+    setPreview(objectUrl);
+
+    event.target.value = '';
+  }
+
+  function handleCancelPicture() {
+    clearPreview();
+    setProfilePicture(null);
+  }
+
+  async function handleDeletePicture() {
+    if (pictureLoading || saving) return;
+
+    try {
+      setPictureLoading(true);
+      setError('');
+      setSuccess('');
+
+      await userService.deleteProfilePicture();
+
+      clearPreview();
+      setProfilePicture(null);
+
+      await refreshUser();
+
+      setPictureVersion((previous) => previous + 1);
+
+      setSuccess('Profile picture removed successfully.');
+
+      window.dispatchEvent(new Event('connectly:profile-picture-updated'));
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to remove your profile picture.');
+    } finally {
+      setPictureLoading(false);
+    }
+  }
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -33,52 +131,70 @@ function ProfileSettingsForm({ user, updateProfile }) {
       ...previous,
       [name]: value,
     }));
+
+    setError('');
+    setSuccess('');
   }
 
   async function handleSaveProfile(event) {
     event.preventDefault();
 
-    setSaving(true);
-    setSuccess('');
+    if (saving || pictureLoading) return;
+
     setError('');
+    setSuccess('');
 
     if (!formData.firstName.trim()) {
       setError(ERROR_MESSAGES.FIRST_NAME_REQUIRED);
-      setSaving(false);
       return;
     }
 
     if (!formData.lastName.trim()) {
       setError(ERROR_MESSAGES.LAST_NAME_REQUIRED);
-      setSaving(false);
-      return;
-    }
-
-    if (
-      formData.profilePictureUrl &&
-      !VALIDATION_PATTERNS.HTTP_URL.test(formData.profilePictureUrl)
-    ) {
-      setError(ERROR_MESSAGES.INVALID_PROFILE_PICTURE_URL);
-      setSaving(false);
       return;
     }
 
     try {
+      setSaving(true);
+
+      // Step 1: Save profile information.
       await updateProfile({
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
         bio: formData.bio,
-        profilePictureUrl: formData.profilePictureUrl,
         dateOfBirth: formData.dateOfBirth || null,
       });
 
-      setSuccess(SUCCESS_MESSAGES.PROFILE_UPDATED);
+      // Step 2: Upload profile picture if selected.
+      if (profilePicture) {
+        await userService.uploadProfilePicture(profilePicture);
+
+        clearPreview();
+        setProfilePicture(null);
+
+        // Refresh authenticated user information.
+        await refreshUser();
+
+        // Refresh the profile picture URL.
+        setPictureVersion((previous) => previous + 1);
+
+        window.dispatchEvent(new Event('connectly:profile-picture-updated'));
+      }
+
+      setSuccess('Profile updated successfully.');
     } catch (err) {
-      setError(err.message || ERROR_MESSAGES.PROFILE_UPDATE_FAILED);
+      setError(err.response?.data?.message || err.message || 'Unable to update your profile.');
     } finally {
       setSaving(false);
     }
   }
+
+  const hasProfilePicture =
+    Boolean(user?.profilePictureAvailable) || Boolean(user?.profile?.profilePictureAvailable);
+
+  const profilePictureUrl = user?.id
+    ? `${API_CONFIG.BASE_URL}/users/${user.id}/profile/picture?v=${pictureVersion}`
+    : '';
 
   return (
     <section className="stories-section">
@@ -136,19 +252,56 @@ function ProfileSettingsForm({ user, updateProfile }) {
             {formData.bio.length}/{VALIDATION.BIO.MAX_LENGTH} characters
           </span>
 
-          <label htmlFor="profilePictureUrl">Profile picture URL</label>
+          <div className="profile-picture-section">
+            <div className="profile-picture-preview">
+              {preview ? (
+                <img src={preview} alt="Profile preview" />
+              ) : hasProfilePicture ? (
+                <img src={profilePictureUrl} alt="Profile" key={pictureVersion} />
+              ) : (
+                <span className="profile-picture-placeholder">
+                  {formData.firstName?.charAt(0)?.toUpperCase() || '👤'}
+                </span>
+              )}
+            </div>
 
-          <input
-            id="profilePictureUrl"
-            className="comment-edit-input"
-            type="url"
-            name="profilePictureUrl"
-            value={formData.profilePictureUrl}
-            onChange={handleChange}
-            maxLength={VALIDATION.PROFILE_PICTURE_URL.MAX_LENGTH}
-            placeholder="https://example.com/photo.jpg"
-            disabled={saving}
-          />
+            <label htmlFor="profilePicture" className="profile-picture-upload">
+              📷 Choose profile picture
+            </label>
+
+            <input
+              id="profilePicture"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handlePictureChange}
+              hidden
+              disabled={pictureLoading || saving}
+            />
+
+            <p className="profile-picture-hint">JPG, PNG or WebP · Maximum 5 MB</p>
+
+            {profilePicture && (
+              <button
+                type="button"
+                className="remove-picture-button"
+                onClick={handleCancelPicture}
+                disabled={saving || pictureLoading}
+              >
+                Cancel selected picture
+              </button>
+            )}
+
+            {!profilePicture && hasProfilePicture && (
+              <button
+                type="button"
+                className="remove-picture-button"
+                onClick={handleDeletePicture}
+                disabled={pictureLoading || saving}
+              >
+                {pictureLoading ? 'Removing...' : 'Remove profile picture'}
+              </button>
+            )}
+          </div>
 
           <label htmlFor="dateOfBirth">Date of birth</label>
 
@@ -157,7 +310,7 @@ function ProfileSettingsForm({ user, updateProfile }) {
             className="comment-edit-input"
             type="date"
             name="dateOfBirth"
-            value={formData.dateOfBirth}
+            value={formData.dateOfBirth || ''}
             onChange={handleChange}
             max={new Date().toISOString().split('T')[0]}
             disabled={saving}
@@ -176,7 +329,7 @@ function ProfileSettingsForm({ user, updateProfile }) {
           </p>
         )}
 
-        <button type="submit" className="modal-submit" disabled={saving}>
+        <button type="submit" className="modal-submit" disabled={saving || pictureLoading}>
           {saving ? 'Saving changes...' : 'Save profile changes'}
         </button>
       </form>
@@ -185,7 +338,7 @@ function ProfileSettingsForm({ user, updateProfile }) {
 }
 
 function Settings() {
-  const { user, updateProfile } = useAuth();
+  const { user, updateProfile, refreshUser } = useAuth();
 
   const { darkMode, setDarkMode } = useOutletContext();
 
@@ -206,21 +359,17 @@ function Settings() {
       </div>
 
       <div className="posts-list">
-        {/* PROFILE SETTINGS */}
-
         <ProfileSettingsForm
           key={user?.id || user?.username || 'profile'}
           user={user}
           updateProfile={updateProfile}
+          refreshUser={refreshUser}
         />
-
-        {/* ACCOUNT SETTINGS */}
 
         <section className="stories-section">
           <div className="section-heading">
             <div>
               <h2>Account information</h2>
-
               <p>View your Connectly account details.</p>
             </div>
           </div>
@@ -239,24 +388,6 @@ function Settings() {
 
             <input className="comment-edit-input" type="email" value={user?.email || ''} readOnly />
 
-            <label>Account role</label>
-
-            <input
-              className="comment-edit-input"
-              type="text"
-              value={user?.role || USER_ROLES.USER}
-              readOnly
-            />
-
-            <label>Account status</label>
-
-            <input
-              className="comment-edit-input"
-              type="text"
-              value={user?.enabled ? ACCOUNT_STATUS.ACTIVE : ACCOUNT_STATUS.DISABLED}
-              readOnly
-            />
-
             <label>Member since</label>
 
             <input
@@ -270,13 +401,10 @@ function Settings() {
           </div>
         </section>
 
-        {/* APPEARANCE SETTINGS */}
-
         <section className="stories-section">
           <div className="section-heading">
             <div>
               <h2>Appearance</h2>
-
               <p>Customize your Connectly experience.</p>
             </div>
           </div>
@@ -285,7 +413,6 @@ function Settings() {
             <div className="suggestion">
               <div className="suggestion-info">
                 <strong>Dark mode</strong>
-
                 <span>Change between light and dark themes.</span>
               </div>
 
@@ -301,7 +428,6 @@ function Settings() {
             <div className="suggestion">
               <div className="suggestion-info">
                 <strong>Current theme</strong>
-
                 <span>{darkMode ? THEMES.DARK : THEMES.LIGHT}</span>
               </div>
             </div>

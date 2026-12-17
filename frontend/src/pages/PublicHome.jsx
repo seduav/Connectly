@@ -10,6 +10,7 @@ import LoginRequiredModal from '../components/modals/LoginRequiredModal';
 import './PublicHome.css';
 
 import { ROUTES } from '../constants/routeConstants';
+import { APP_CONFIG } from '../constants/appConstants';
 
 function PublicHome() {
   const navigate = useNavigate();
@@ -22,7 +23,6 @@ function PublicHome() {
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [loginAction, setLoginAction] = useState('');
 
-  // Fetch posts for retry functionality
   async function fetchPosts() {
     try {
       setLoading(true);
@@ -43,7 +43,6 @@ function PublicHome() {
     }
   }
 
-  // Initial posts loading
   useEffect(() => {
     let isMounted = true;
 
@@ -99,9 +98,12 @@ function PublicHome() {
   }
 
   return (
-    <div className={`app-shell ${darkMode ? 'dark-theme' : ''}`}>
+    <div className={`app-shell public-home-shell ${darkMode ? 'dark-theme' : 'light-theme'}`}>
+      {/* TOP BAR */}
+      <div className="center-top-bar" />
+
       {/* LEFT SIDEBAR */}
-      <aside className="sidebar">
+      <aside className="sidebar public-sidebar">
         <Link to="/" className="brand">
           <div className="brand-symbol">C</div>
           <span>Connectly</span>
@@ -127,7 +129,7 @@ function PublicHome() {
         </nav>
 
         <div className="public-sidebar-bottom">
-          <button className="nav-item theme-button" onClick={() => setDarkMode(!darkMode)}>
+          <button className="public-theme-toggle" onClick={() => setDarkMode(!darkMode)}>
             <span className="nav-icon">{darkMode ? '☀' : '☾'}</span>
 
             <span>{darkMode ? 'Light mode' : 'Dark mode'}</span>
@@ -141,16 +143,10 @@ function PublicHome() {
             Already a member? Log in
           </button>
         </div>
-
-        <div className="sidebar-footer">
-          <span>© {new Date().getFullYear()} Connectly</span>
-          <span>Made for meaningful connections.</span>
-        </div>
       </aside>
 
       {/* MAIN CONTENT */}
       <main className="main-content">
-        {/* MOBILE HEADER */}
         <header className="mobile-header">
           <Link to="/" className="brand">
             <div className="brand-symbol">C</div>
@@ -162,145 +158,155 @@ function PublicHome() {
           </button>
         </header>
 
-        <div className="content-layout">
-          {/* FEED COLUMN */}
-          <section className="feed-column">
-            {/* WELCOME */}
-            <div className="welcome-heading public-welcome">
-              <div>
-                <span className="welcome-label">YOUR COMMUNITY, YOUR SPACE</span>
+        <div className="feed-scroll-area">
+          <div className="content-layout">
+            <section className="feed-column">
+              {/* WELCOME */}
+              <div className="welcome-heading public-welcome">
+                <div>
+                  <span className="welcome-label">YOUR COMMUNITY, YOUR SPACE</span>
 
-                <h1>
-                  Discover. Connect.
-                  <span> Share.</span>
-                </h1>
+                  <h1>
+                    Discover. Connect.
+                    <span> Share.</span>
+                  </h1>
 
-                <p>Explore what people are sharing with the Connectly community.</p>
-              </div>
+                  <p>Explore what people are sharing with the Connectly community.</p>
+                </div>
 
-              <button className="create-button" onClick={() => requireLogin('create a post')}>
-                + Create post
-              </button>
-            </div>
-
-            {/* FEED HEADING */}
-            <div className="feed-heading" id="feed">
-              <h2>Community Feed</h2>
-              <span className="welcome-label">PUBLIC POSTS</span>
-            </div>
-
-            {/* LOADING */}
-            {loading && (
-              <div className="public-loading">
-                <div className="loading-spinner" />
-                <p>Loading community posts...</p>
-              </div>
-            )}
-
-            {/* ERROR */}
-            {!loading && error && (
-              <div className="public-error">
-                <p>{error}</p>
-
-                <button className="create-button" onClick={fetchPosts}>
-                  Try again
+                <button className="create-button" onClick={() => requireLogin('create a post')}>
+                  + Create post
                 </button>
               </div>
-            )}
 
-            {/* EMPTY FEED */}
-            {!loading && !error && posts.length === 0 && (
-              <div className="public-empty">
-                <div>🌸</div>
+              {/* FEED HEADING */}
+              <div className="feed-heading" id="feed">
+                <h2>Community Feed</h2>
+                <span className="welcome-label">PUBLIC POSTS</span>
+              </div>
 
-                <h3>Nothing here just yet!</h3>
+              {/* LOADING */}
+              {loading && (
+                <div className="public-loading">
+                  <div className="loading-spinner" />
+                  <p>Loading community posts...</p>
+                </div>
+              )}
 
-                <p>Join Connectly and be among the first to share something.</p>
+              {/* ERROR */}
+              {!loading && error && (
+                <div className="public-error">
+                  <p>{error}</p>
+
+                  <button className="create-button" onClick={fetchPosts}>
+                    Try again
+                  </button>
+                </div>
+              )}
+
+              {/* EMPTY FEED */}
+              {!loading && !error && posts.length === 0 && (
+                <div className="public-empty">
+                  <div>🌸</div>
+
+                  <h3>Nothing here just yet!</h3>
+
+                  <p>Join Connectly and be among the first to share something.</p>
+
+                  <button className="create-button" onClick={goToRegister}>
+                    Join the community
+                  </button>
+                </div>
+              )}
+
+              {/* POSTS */}
+              {!loading && !error && posts.length > 0 && (
+                <div className="posts-list">
+                  {posts.map((post) => (
+                    <UnauthenticatedPostCard key={post.id} post={post} />
+                  ))}
+                </div>
+              )}
+
+              {/* JOIN CTA */}
+              <div className="public-feed-cta">
+                <h2>There's more to Connectly!</h2>
+
+                <p>
+                  Create an account to like posts, leave comments and share your own moments with
+                  the community.
+                </p>
 
                 <button className="create-button" onClick={goToRegister}>
-                  Join the community
+                  Create your free account
                 </button>
               </div>
-            )}
-
-            {/* POSTS */}
-            {!loading && !error && posts.length > 0 && (
-              <div className="posts-list">
-                {posts.map((post) => (
-                  <UnauthenticatedPostCard key={post.id} post={post} />
-                ))}
-              </div>
-            )}
-
-            {/* JOIN CTA */}
-            <div className="public-feed-cta">
-              <h2>There's more to Connectly!</h2>
-
-              <p>
-                Create an account to like posts, leave comments and share your own moments with the
-                community.
-              </p>
-
-              <button className="create-button" onClick={goToRegister}>
-                Create your free account
-              </button>
-            </div>
-          </section>
-
-          {/* RIGHT SIDEBAR */}
-          <aside className="right-sidebar">
-            <div className="public-join-card">
-              <div className="public-join-icon">💜</div>
-
-              <h3>Be part of something beautiful.</h3>
-
-              <p>Connect with people, discover new perspectives and share your everyday moments.</p>
-
-              <button className="create-button" onClick={goToRegister}>
-                Sign up for free
-              </button>
-            </div>
-
-            <div className="public-features" id="about">
-              <h3>What you can do on Connectly</h3>
-
-              <div className="public-feature-item">
-                <span className="public-feature-icon">♡</span>
-                <div className="public-feature-text">
-                  <strong>Share moments</strong>
-                  <p>Express yourself through posts and photos.</p>
-                </div>
-              </div>
-
-              <div className="public-feature-item">
-                <span className="public-feature-icon">🌍</span>
-                <div className="public-feature-text">
-                  <strong>Discover people</strong>
-                  <p>Explore different perspectives and interests.</p>
-                </div>
-              </div>
-
-              <div className="public-feature-item">
-                <span className="public-feature-icon">💬</span>
-                <div className="public-feature-text">
-                  <strong>Build connections</strong>
-                  <p>Connect through conversations and shared experiences.</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="right-footer">
-              <Link to="/about">About</Link>
-              {' · '}
-              <Link to="/privacy">Privacy</Link>
-              {' · '}
-              <Link to="/terms">Terms</Link>
-              {' · '}
-              <Link to="/help">Help</Link>
-            </div>
-          </aside>
+            </section>
+          </div>
         </div>
       </main>
+
+      {/* RIGHT SIDEBAR */}
+      <aside className="right-sidebar public-right-sidebar">
+        <div className="public-join-card">
+          <div className="public-join-icon">💜</div>
+
+          <h3>Be part of something beautiful.</h3>
+
+          <p>Connect with people, discover new perspectives and share your everyday moments.</p>
+
+          <button className="create-button" onClick={goToRegister}>
+            Sign up for free
+          </button>
+        </div>
+
+        <div className="public-features">
+          <h3>What you can do on Connectly</h3>
+
+          <div className="public-feature-item">
+            <span className="public-feature-icon">♡</span>
+
+            <div className="public-feature-text">
+              <strong>Share moments</strong>
+              <p>Express yourself through posts and photos.</p>
+            </div>
+          </div>
+
+          <div className="public-feature-item">
+            <span className="public-feature-icon">🌍</span>
+
+            <div className="public-feature-text">
+              <strong>Discover people</strong>
+              <p>Explore different perspectives and interests.</p>
+            </div>
+          </div>
+
+          <div className="public-feature-item">
+            <span className="public-feature-icon">💬</span>
+
+            <div className="public-feature-text">
+              <strong>Build connections</strong>
+              <p>Connect through conversations and shared experiences.</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* BOTTOM BAR */}
+      <footer className="app-frame-footer">
+        <span>
+          {APP_CONFIG.NAME.toUpperCase()} © {APP_CONFIG.COPYRIGHT_YEAR}
+        </span>
+
+        <span>Made with ♡ for meaningful connections</span>
+
+        <nav className="app-frame-footer-links">
+          <Link to={ROUTES.ABOUT}>About</Link>
+          <Link to={ROUTES.HELP}>Help</Link>
+          <Link to={ROUTES.PRIVACY}>Privacy</Link>
+          <Link to={ROUTES.TERMS}>Terms</Link>
+        </nav>
+      </footer>
 
       {/* LOGIN MODAL */}
       {showLoginModal && (

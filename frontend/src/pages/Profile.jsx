@@ -5,6 +5,8 @@ import Avatar from '../components/common/Avatar';
 import PostCard from '../components/posts/PostCard';
 
 import messageService from '../services/messageService';
+import userService from '../services/userService';
+
 import { ROUTES } from '../constants/routeConstants';
 import { getInitials } from '../utils/userUtils';
 
@@ -17,16 +19,78 @@ function Profile() {
   const [startingConversation, setStartingConversation] = useState(false);
   const [messageError, setMessageError] = useState('');
 
+  const [publicProfile, setPublicProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState('');
+
   const isOwnProfile = username === user?.username;
 
   useEffect(() => {
     document.title = 'Profile | Connectly';
   }, []);
 
-  const profileUser = isOwnProfile
+  const selectedUser = isOwnProfile
     ? user
     : users.find((person) => person.username === username) ||
       suggestions.find((person) => person.username === username);
+
+  useEffect(() => {
+    if (isOwnProfile || !selectedUser?.id) {
+      return;
+    }
+
+    let active = true;
+
+    async function fetchPublicProfile() {
+      try {
+        const response = await userService.getPublicProfile(selectedUser.id);
+
+        if (active) {
+          setPublicProfile({
+            userId: selectedUser.id,
+            data: response,
+          });
+          setProfileError('');
+        }
+      } catch (error) {
+        console.error('Unable to load public profile:', error);
+
+        if (active) {
+          setProfileError('Unable to load profile information.');
+        }
+      } finally {
+        if (active) {
+          setProfileLoading(false);
+        }
+      }
+    }
+
+    fetchPublicProfile();
+
+    return () => {
+      active = false;
+    };
+  }, [isOwnProfile, selectedUser?.id]);
+
+  const currentPublicProfile =
+    publicProfile?.userId === selectedUser?.id ? publicProfile.data : null;
+
+  const profileUser = isOwnProfile
+    ? {
+        ...user,
+        ...(user?.profile || {}),
+      }
+    : currentPublicProfile
+      ? {
+          ...selectedUser,
+          ...currentPublicProfile,
+          ...(currentPublicProfile.profile || {}),
+        }
+      : selectedUser;
+
+  const dateOfBirth = profileUser?.dateOfBirth
+    ? new Date(profileUser.dateOfBirth).toLocaleDateString()
+    : null;
 
   const userPosts = posts.filter((post) => post.authorUsername === username);
 
@@ -76,17 +140,36 @@ function Profile() {
         <div className="sidebar-profile">
           <Avatar
             initials={getInitials(profileUser.firstName, profileUser.lastName)}
+            profilePictureUrl={profileUser.profilePictureUrl}
             color="lavender"
             size="large"
           />
 
-          <div>
+          <div className="profile-user-info">
             <strong>
               {profileUser.firstName} {profileUser.lastName}
             </strong>
 
             <span>@{profileUser.username}</span>
           </div>
+        </div>
+
+        <div className="profile-bio-section">
+          <h3>About</h3>
+
+          {profileLoading ? (
+            <p className="profile-bio">Loading profile information...</p>
+          ) : profileError ? (
+            <p className="messaging-error">{profileError}</p>
+          ) : (
+            <p className="profile-bio">{profileUser.bio || 'No bio added yet.'}</p>
+          )}
+
+          {!profileLoading && !profileError && dateOfBirth && (
+            <p className="profile-age">
+              <strong>Date of birth:</strong> {dateOfBirth}
+            </p>
+          )}
         </div>
 
         <div className="profile-stats">

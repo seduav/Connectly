@@ -105,4 +105,99 @@ class PostTest {
     assertNull(post.getComments());
     assertNull(post.getLikes());
   }
+
+  @Test
+  void shouldInitializeImagesWhenCreated() {
+    Post post = new Post();
+
+    assertNotNull(post.getImages());
+    assertTrue(post.getImages().isEmpty());
+  }
+
+  @Test
+  void addImage_shouldCreatePostImageRelationship() {
+    Post post = new Post();
+    Image image = new Image();
+
+    post.addImage(image);
+
+    assertEquals(1, post.getImages().size());
+
+    PostImage postImage = post.getImages().get(0);
+
+    assertSame(post, postImage.getPost());
+    assertSame(image, postImage.getImage());
+    assertEquals(0, postImage.getDisplayOrder());
+  }
+
+  @Test
+  void addImage_shouldAssignSequentialDisplayOrders() {
+    Post post = new Post();
+
+    Image firstImage = new Image();
+    Image secondImage = new Image();
+    Image thirdImage = new Image();
+
+    post.addImage(firstImage);
+    post.addImage(secondImage);
+    post.addImage(thirdImage);
+
+    assertEquals(3, post.getImages().size());
+
+    assertEquals(0, post.getImages().get(0).getDisplayOrder());
+    assertEquals(1, post.getImages().get(1).getDisplayOrder());
+    assertEquals(2, post.getImages().get(2).getDisplayOrder());
+  }
+
+  @Test
+  void removeImage_shouldRemovePostImageAndClearPostRelationship() {
+    Post post = new Post();
+    Image image = new Image();
+
+    post.addImage(image);
+
+    PostImage postImage = post.getImages().get(0);
+
+    post.removeImage(postImage);
+
+    assertTrue(post.getImages().isEmpty());
+    assertNull(postImage.getPost());
+
+    // The image itself is not cleared by removeImage().
+    assertSame(image, postImage.getImage());
+  }
+
+  @Test
+  void removeImage_shouldNotRemoveOtherImages() {
+    Post post = new Post();
+
+    Image firstImage = new Image();
+    Image secondImage = new Image();
+
+    post.addImage(firstImage);
+    post.addImage(secondImage);
+
+    PostImage firstPostImage = post.getImages().get(0);
+    PostImage secondPostImage = post.getImages().get(1);
+
+    post.removeImage(firstPostImage);
+
+    assertEquals(1, post.getImages().size());
+    assertSame(secondPostImage, post.getImages().get(0));
+    assertNull(firstPostImage.getPost());
+    assertSame(post, secondPostImage.getPost());
+  }
+
+  @Test
+  void removeImage_shouldClearRelationshipEvenWhenImageIsNotInCollection() {
+    Post post = new Post();
+    PostImage postImage = new PostImage();
+
+    postImage.setPost(post);
+
+    post.removeImage(postImage);
+
+    assertTrue(post.getImages().isEmpty());
+    assertNull(postImage.getPost());
+  }
 }
