@@ -8,6 +8,7 @@ function Stories({ users = [], user }) {
       id: 'own',
       name: 'Your story',
       initials: getInitials(user?.firstName, user?.lastName),
+      profilePictureUrl: user?.profilePictureUrl,
       own: true,
     },
 
@@ -15,6 +16,8 @@ function Stories({ users = [], user }) {
       id: person.id,
       name: person.username,
       initials: getInitials(person.firstName, person.lastName),
+      profilePictureUrl: person.profilePictureUrl,
+      own: false,
     })),
   ];
 

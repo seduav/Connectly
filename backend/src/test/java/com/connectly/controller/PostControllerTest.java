@@ -11,7 +11,6 @@ import com.connectly.enums.Role;
 import com.connectly.repository.ConversationRepository;
 import com.connectly.repository.PostRepository;
 import com.connectly.repository.UserRepository;
-import com.connectly.util.TestJsonLoader;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,10 +42,6 @@ class PostControllerTest {
   private static final String AUTHOR_EMAIL = "postauthor@example.com";
 
   private static final String ANOTHER_USER_EMAIL = "anotheruser@example.com";
-
-  private static final String CREATE_POST_REQUEST = "testdata/posts/create-post.json";
-
-  private static final String UPDATE_POST_REQUEST = "testdata/posts/update-post.json";
 
   @BeforeEach
   void setUp() {
@@ -99,10 +94,10 @@ class PostControllerTest {
   private String createContentRequest(String content) {
 
     return """
-                {
-                    "content": "%s"
-                }
-                """
+            {
+                "content": "%s"
+            }
+            """
         .formatted(content);
   }
 
@@ -111,7 +106,7 @@ class PostControllerTest {
   @Test
   void createPost_shouldReturnCreated() throws Exception {
 
-    String request = TestJsonLoader.load(CREATE_POST_REQUEST);
+    String request = createContentRequest("My first Connectly post");
 
     mockMvc
         .perform(
@@ -208,24 +203,23 @@ class PostControllerTest {
   @Test
   void createPost_shouldRejectUnauthenticatedRequest() throws Exception {
 
-    String request = TestJsonLoader.load(CREATE_POST_REQUEST);
-
     mockMvc
-        .perform(post("/api/posts").contentType(MediaType.APPLICATION_JSON).content(request))
+        .perform(
+            post("/api/posts")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createContentRequest("My first Connectly post")))
         .andExpect(status().isUnauthorized());
   }
 
   @Test
   void createPost_shouldRejectReaderRole() throws Exception {
 
-    String request = TestJsonLoader.load(CREATE_POST_REQUEST);
-
     mockMvc
         .perform(
             post("/api/posts")
                 .with(authenticatedAs(AUTHOR_EMAIL, Role.READER))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(request))
+                .content(createContentRequest("My first Connectly post")))
         .andExpect(status().isForbidden());
   }
 
@@ -326,7 +320,7 @@ class PostControllerTest {
 
     Post post = createPost(author, "Original content");
 
-    String request = TestJsonLoader.load(UPDATE_POST_REQUEST);
+    String request = createContentRequest("Updated content");
 
     mockMvc
         .perform(
@@ -408,13 +402,11 @@ class PostControllerTest {
 
     Post post = createPost(author, "Original content");
 
-    String request = TestJsonLoader.load(UPDATE_POST_REQUEST);
-
     mockMvc
         .perform(
             put("/api/posts/{postId}", post.getId())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(request))
+                .content(createContentRequest("Updated content")))
         .andExpect(status().isUnauthorized());
   }
 
@@ -428,7 +420,7 @@ class PostControllerTest {
             put("/api/posts/{postId}", post.getId())
                 .with(authenticatedAs(AUTHOR_EMAIL, Role.READER))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(TestJsonLoader.load(UPDATE_POST_REQUEST)))
+                .content(createContentRequest("Updated content")))
         .andExpect(status().isForbidden());
   }
 
@@ -437,7 +429,7 @@ class PostControllerTest {
 
     Post post = createPost(anotherUser, "Another user's post");
 
-    String request = TestJsonLoader.load(UPDATE_POST_REQUEST);
+    String request = createContentRequest("Updated content");
 
     mockMvc
         .perform(
@@ -459,7 +451,7 @@ class PostControllerTest {
             put("/api/posts/{postId}", post.getId())
                 .with(authenticatedAs(AUTHOR_EMAIL, Role.ADMIN))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(TestJsonLoader.load(UPDATE_POST_REQUEST)))
+                .content(createContentRequest("Updated content")))
         .andExpect(status().isNotFound());
   }
 

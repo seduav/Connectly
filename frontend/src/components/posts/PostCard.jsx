@@ -39,6 +39,8 @@ function PostCard({ post, user, onPostUpdated, onPostDeleted }) {
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editingContent, setEditingContent] = useState('');
 
+  const [selectedImages, setSelectedImages] = useState([]);
+
   const isPostAuthor = post.authorUsername === user?.username;
 
   function isCommentAuthor(comment) {
@@ -47,6 +49,35 @@ function PostCard({ post, user, onPostUpdated, onPostDeleted }) {
 
   function canDeleteComment(comment) {
     return isCommentAuthor(comment) || isPostAuthor;
+  }
+
+  function handleSelectImages(files) {
+    setSelectedImages((previous) => [...previous, ...files]);
+  }
+
+  function handleRemoveSelectedImage(index) {
+    setSelectedImages((previous) => previous.filter((_, i) => i !== index));
+  }
+
+  async function handleDeleteExistingImage(imageId) {
+    if (postLoading) return;
+
+    if (!window.confirm('Remove this image from your post?')) return;
+
+    try {
+      setPostLoading(true);
+      setPostError('');
+
+      await postService.deletePostImage(post.id, imageId);
+
+      await onPostUpdated?.();
+    } catch (error) {
+      console.error('Unable to delete post image:', error);
+
+      setPostError(getErrorMessage(error, 'Unable to remove this image.'));
+    } finally {
+      setPostLoading(false);
+    }
   }
 
   async function handleToggleComments() {
@@ -104,6 +135,7 @@ function PostCard({ post, user, onPostUpdated, onPostDeleted }) {
 
   function handleStartEditPost() {
     setPostEditContent(post.content || '');
+    setSelectedImages([]);
     setEditingPost(true);
     setShowPostMenu(false);
     setPostError('');
@@ -118,8 +150,15 @@ function PostCard({ post, user, onPostUpdated, onPostDeleted }) {
       setPostLoading(true);
       setPostError('');
 
+      // Update post text.
       await postService.updatePost(post.id, content);
 
+      // Upload newly selected images.
+      if (selectedImages.length > 0) {
+        await postService.uploadPostImages(post.id, selectedImages);
+      }
+
+      setSelectedImages([]);
       setEditingPost(false);
       setShowPostMenu(false);
 
@@ -136,6 +175,7 @@ function PostCard({ post, user, onPostUpdated, onPostDeleted }) {
   function handleCancelEditPost() {
     setEditingPost(false);
     setPostEditContent(post.content || '');
+    setSelectedImages([]);
     setPostError('');
   }
 
@@ -183,6 +223,10 @@ function PostCard({ post, user, onPostUpdated, onPostDeleted }) {
         error={postError}
         onSave={handleUpdatePost}
         onCancel={handleCancelEditPost}
+        selectedImages={selectedImages}
+        onSelectImages={handleSelectImages}
+        onRemoveSelectedImage={handleRemoveSelectedImage}
+        onDeleteExistingImage={handleDeleteExistingImage}
       />
 
       {/* Likes count */}

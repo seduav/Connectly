@@ -8,11 +8,13 @@ import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/posts")
@@ -30,6 +32,28 @@ public class PostController {
     PostResponse response = postService.createPost(jwt.getSubject(), request);
 
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
+  }
+
+  @PostMapping(value = "/{postId}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @PreAuthorize("hasAnyRole('OPERATOR', 'ADMIN')")
+  public ResponseEntity<Void> uploadPostImages(
+      @PathVariable Long postId,
+      @AuthenticationPrincipal Jwt jwt,
+      @RequestParam("files") List<MultipartFile> files) {
+
+    postService.uploadPostImages(postId, jwt.getSubject(), files);
+
+    return ResponseEntity.ok().build();
+  }
+
+  @DeleteMapping("/{postId}/images/{imageId}")
+  @PreAuthorize("hasAnyRole('OPERATOR', 'ADMIN')")
+  public ResponseEntity<Void> deletePostImage(
+      @PathVariable Long postId, @PathVariable Long imageId, @AuthenticationPrincipal Jwt jwt) {
+
+    postService.deletePostImage(postId, imageId, jwt.getSubject());
+
+    return ResponseEntity.noContent().build();
   }
 
   // Anyone can view an individual post

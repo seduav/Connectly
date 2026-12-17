@@ -6,12 +6,13 @@ export default function useSuggestions() {
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchSuggestions = useCallback(async () => {
-    setLoading(true);
+  const fetchSuggestions = useCallback(async (showLoading = true) => {
+    if (showLoading) {
+      setLoading(true);
+    }
 
     try {
       const response = await userService.getSuggestions();
-
       setSuggestions(Array.isArray(response) ? response : []);
     } catch (error) {
       console.error('Unable to load suggestions:', error);
@@ -21,21 +22,19 @@ export default function useSuggestions() {
   }, []);
 
   useEffect(() => {
-    let ignore = false;
+    let active = true;
 
     async function loadSuggestions() {
       try {
         const response = await userService.getSuggestions();
 
-        if (!ignore) {
+        if (active) {
           setSuggestions(Array.isArray(response) ? response : []);
         }
       } catch (error) {
-        if (!ignore) {
-          console.error('Unable to load suggestions:', error);
-        }
+        console.error('Unable to load suggestions:', error);
       } finally {
-        if (!ignore) {
+        if (active) {
           setLoading(false);
         }
       }
@@ -44,7 +43,7 @@ export default function useSuggestions() {
     loadSuggestions();
 
     return () => {
-      ignore = true;
+      active = false;
     };
   }, []);
 

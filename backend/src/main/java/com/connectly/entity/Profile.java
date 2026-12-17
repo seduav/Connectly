@@ -26,8 +26,9 @@ public class Profile {
   @Column(length = 500)
   private String bio;
 
-  @Column(length = 500)
-  private String profilePictureUrl;
+  @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+  @JoinColumn(name = "profile_picture_id", unique = true)
+  private Image profilePicture;
 
   private LocalDate dateOfBirth;
 

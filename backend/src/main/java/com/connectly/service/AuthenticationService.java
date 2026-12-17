@@ -1,9 +1,13 @@
 package com.connectly.service;
 
 import com.connectly.dto.request.AuthenticationRequest;
-import com.connectly.dto.response.AuthenticationResponse;
+import com.connectly.dto.response.AuthenticationResult;
 
 public interface AuthenticationService {
 
-  AuthenticationResponse authenticate(AuthenticationRequest request);
+  AuthenticationResult authenticate(AuthenticationRequest request);
+
+  AuthenticationResult refresh(String refreshToken);
+
+  void logout(String refreshToken);
 }

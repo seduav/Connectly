@@ -13,7 +13,6 @@ import com.connectly.enums.Role;
 import com.connectly.repository.CommentRepository;
 import com.connectly.repository.PostRepository;
 import com.connectly.repository.UserRepository;
-import com.connectly.util.TestJsonLoader;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +31,20 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 @ActiveProfiles("test")
 class CommentControllerTest {
+
+  private static final String CREATE_COMMENT_REQUEST =
+      """
+              {
+                  "content": "My first comment"
+              }
+              """;
+
+  private static final String UPDATE_COMMENT_REQUEST =
+      """
+              {
+                  "content": "Updated comment"
+              }
+              """;
 
   @Autowired private MockMvc mockMvc;
 
@@ -132,14 +145,12 @@ class CommentControllerTest {
   @Test
   void createComment_shouldReturnCreated() throws Exception {
 
-    String request = TestJsonLoader.load("testdata/comments/create-comment.json");
-
     mockMvc
         .perform(
             post("/api/posts/{postId}/comments", post.getId())
                 .with(operator())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(request))
+                .content(CREATE_COMMENT_REQUEST))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.id").exists())
         .andExpect(jsonPath("$.content").value("My first comment"))
@@ -217,41 +228,35 @@ class CommentControllerTest {
   @Test
   void createComment_shouldRejectUnauthenticatedRequest() throws Exception {
 
-    String request = TestJsonLoader.load("testdata/comments/create-comment.json");
-
     mockMvc
         .perform(
             post("/api/posts/{postId}/comments", post.getId())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(request))
+                .content(CREATE_COMMENT_REQUEST))
         .andExpect(status().isUnauthorized());
   }
 
   @Test
   void createComment_shouldRejectReaderRole() throws Exception {
 
-    String request = TestJsonLoader.load("testdata/comments/create-comment.json");
-
     mockMvc
         .perform(
             post("/api/posts/{postId}/comments", post.getId())
                 .with(reader())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(request))
+                .content(CREATE_COMMENT_REQUEST))
         .andExpect(status().isForbidden());
   }
 
   @Test
   void createComment_shouldReturnNotFoundWhenPostDoesNotExist() throws Exception {
 
-    String request = TestJsonLoader.load("testdata/comments/create-comment.json");
-
     mockMvc
         .perform(
             post("/api/posts/{postId}/comments", 999999L)
                 .with(operator())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(request))
+                .content(CREATE_COMMENT_REQUEST))
         .andExpect(status().isNotFound());
   }
 
@@ -359,14 +364,12 @@ class CommentControllerTest {
 
     Comment comment = createComment(author, post, "Original comment");
 
-    String request = TestJsonLoader.load("testdata/comments/update-comment.json");
-
     mockMvc
         .perform(
             put("/api/posts/{postId}/comments/{commentId}", post.getId(), comment.getId())
                 .with(operator())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(request))
+                .content(UPDATE_COMMENT_REQUEST))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(comment.getId()))
         .andExpect(jsonPath("$.content").value("Updated comment"));
@@ -447,14 +450,12 @@ class CommentControllerTest {
 
     Comment comment = createComment(anotherUser, post, "Another user's comment");
 
-    String request = TestJsonLoader.load("testdata/comments/update-comment.json");
-
     mockMvc
         .perform(
             put("/api/posts/{postId}/comments/{commentId}", post.getId(), comment.getId())
                 .with(operator())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(request))
+                .content(UPDATE_COMMENT_REQUEST))
         .andExpect(status().isNotFound());
   }
 
@@ -465,14 +466,12 @@ class CommentControllerTest {
 
     Comment comment = createComment(author, anotherPost, "Comment on another post");
 
-    String request = TestJsonLoader.load("testdata/comments/update-comment.json");
-
     mockMvc
         .perform(
             put("/api/posts/{postId}/comments/{commentId}", post.getId(), comment.getId())
                 .with(operator())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(request))
+                .content(UPDATE_COMMENT_REQUEST))
         .andExpect(status().isNotFound());
   }
 
@@ -481,13 +480,11 @@ class CommentControllerTest {
 
     Comment comment = createComment(author, post, "Original comment");
 
-    String request = TestJsonLoader.load("testdata/comments/update-comment.json");
-
     mockMvc
         .perform(
             put("/api/posts/{postId}/comments/{commentId}", post.getId(), comment.getId())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(request))
+                .content(UPDATE_COMMENT_REQUEST))
         .andExpect(status().isUnauthorized());
   }
 
@@ -496,14 +493,12 @@ class CommentControllerTest {
 
     Comment comment = createComment(author, post, "Original comment");
 
-    String request = TestJsonLoader.load("testdata/comments/update-comment.json");
-
     mockMvc
         .perform(
             put("/api/posts/{postId}/comments/{commentId}", post.getId(), comment.getId())
                 .with(reader())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(request))
+                .content(UPDATE_COMMENT_REQUEST))
         .andExpect(status().isForbidden());
   }
 

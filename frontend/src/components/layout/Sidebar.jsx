@@ -1,8 +1,6 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import Avatar from '../common/Avatar';
-import { getInitials } from '../../utils/userUtils';
-
 import { ROUTES, getProfileRoute } from '../../constants/routeConstants';
 
 function Sidebar({ user, darkMode, setDarkMode, onCreatePost, onLogout, unreadCount = 0 }) {
@@ -31,6 +29,16 @@ function Sidebar({ user, darkMode, setDarkMode, onCreatePost, onLogout, unreadCo
     { label: 'Settings', icon: '⚙', path: ROUTES.SETTINGS },
   ];
 
+  async function handleLogout() {
+    try {
+      await onLogout();
+    } catch (error) {
+      console.error('Logout failed:', error);
+    } finally {
+      navigate(ROUTES.LOGIN, { replace: true });
+    }
+  }
+
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -44,7 +52,8 @@ function Sidebar({ user, darkMode, setDarkMode, onCreatePost, onLogout, unreadCo
         style={{ cursor: 'pointer' }}
       >
         <Avatar
-          initials={getInitials(user?.firstName, user?.lastName)}
+          initials={`${user?.firstName?.[0] || ''}${user?.lastName?.[0] || ''}`.toUpperCase()}
+          profilePictureUrl={user?.profilePictureUrl}
           color="lavender"
           size="large"
         />
@@ -75,7 +84,6 @@ function Sidebar({ user, darkMode, setDarkMode, onCreatePost, onLogout, unreadCo
               onClick={() => navigate(item.path)}
             >
               <span className="nav-icon">{item.icon}</span>
-
               <span>{item.label}</span>
 
               {hasUnread && (
@@ -100,7 +108,7 @@ function Sidebar({ user, darkMode, setDarkMode, onCreatePost, onLogout, unreadCo
           <span>{darkMode ? 'Light mode' : 'Dark mode'}</span>
         </button>
 
-        <button className="nav-item logout-button" onClick={onLogout}>
+        <button type="button" className="nav-item logout-button" onClick={handleLogout}>
           <span className="nav-icon">↪</span>
           <span>Log out</span>
         </button>

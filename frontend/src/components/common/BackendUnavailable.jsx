@@ -1,5 +1,6 @@
 import { useTheme } from '../../hooks/useTheme.js';
 import { useBackend } from '../../hooks/useBackend.js';
+import './BackendUnavailable.css';
 
 function BackendUnavailable() {
   const { darkMode, setDarkMode } = useTheme();

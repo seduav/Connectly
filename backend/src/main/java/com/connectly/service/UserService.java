@@ -3,6 +3,7 @@ package com.connectly.service;
 import com.connectly.dto.request.ProfileUpdateRequest;
 import com.connectly.dto.request.RegistrationRequest;
 import com.connectly.dto.response.CurrentUserResponse;
+import com.connectly.dto.response.ProfilePictureResponse;
 import com.connectly.dto.response.ProfileResponse;
 import com.connectly.dto.response.PublicProfileResponse;
 import com.connectly.dto.response.RegistrationResponse;
@@ -10,6 +11,7 @@ import com.connectly.dto.response.UserResponse;
 import com.connectly.dto.response.UserSuggestionResponse;
 import com.connectly.enums.Role;
 import java.util.List;
+import org.springframework.web.multipart.MultipartFile;
 
 public interface UserService {
 
@@ -38,4 +40,10 @@ public interface UserService {
   List<UserSuggestionResponse> getRandomUsers(String currentUserEmail, int limit);
 
   PublicProfileResponse getPublicUserProfile(Long userId);
+
+  void uploadProfilePicture(String email, MultipartFile file);
+
+  ProfilePictureResponse getProfilePicture(Long userId);
+
+  void deleteProfilePicture(String email);
 }
