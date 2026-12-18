@@ -11,7 +11,7 @@ import { THEMES } from '../constants/appConstants';
 
 import { VALIDATION } from '../constants/validationConstants';
 
-import { ERROR_MESSAGES } from '../constants/messages';
+import { ERROR_MESSAGES } from '../constants/messageConstants.js';
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 

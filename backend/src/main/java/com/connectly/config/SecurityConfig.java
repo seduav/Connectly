@@ -1,6 +1,8 @@
 package com.connectly.config;
 
+import com.connectly.security.DatabaseBackedJwtAuthenticationConverter;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -10,8 +12,6 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
@@ -30,27 +30,12 @@ public class SecurityConfig {
   }
 
   @Bean
-  public JwtAuthenticationConverter jwtAuthenticationConverter() {
-
-    JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
-
-    authoritiesConverter.setAuthoritiesClaimName("role");
-    authoritiesConverter.setAuthorityPrefix("ROLE_");
-
-    JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-
-    converter.setJwtGrantedAuthoritiesConverter(authoritiesConverter);
-
-    return converter;
-  }
-
-  @Bean
-  public CorsConfigurationSource corsConfigurationSource() {
+  public CorsConfigurationSource corsConfigurationSource(
+      @Value("#{'${app.cors.allowed-origins}'.split(',')}") List<String> allowedOrigins) {
 
     CorsConfiguration configuration = new CorsConfiguration();
 
-    configuration.setAllowedOrigins(
-        List.of("http://localhost:3000", "http://localhost:5173", "http://localhost:30080"));
+    configuration.setAllowedOrigins(allowedOrigins);
 
     configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
@@ -85,12 +70,13 @@ public class SecurityConfig {
   @Bean
   public SecurityFilterChain securityFilterChain(
       HttpSecurity http,
-      JwtAuthenticationConverter jwtAuthenticationConverter,
+      DatabaseBackedJwtAuthenticationConverter jwtAuthenticationConverter,
       CsrfTokenRepository csrfTokenRepository,
-      SpaCsrfTokenRequestHandler csrfTokenRequestHandler)
+      SpaCsrfTokenRequestHandler csrfTokenRequestHandler,
+      CorsConfigurationSource corsConfigurationSource)
       throws Exception {
 
-    http.cors(cors -> cors.configurationSource(corsConfigurationSource()))
+    http.cors(cors -> cors.configurationSource(corsConfigurationSource))
         .csrf(
             csrf ->
                 csrf.csrfTokenRepository(csrfTokenRepository)

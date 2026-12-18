@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 
 import postService from '../../services/postService';
-
 import { getErrorMessage } from '../../utils/errorUtils';
 
 import { VALIDATION } from '../../constants/validationConstants';
-import { ERROR_MESSAGES } from '../../constants/messages';
+import { ERROR_MESSAGES } from '../../constants/messageConstants.js';
 
 function CreatePostModal({ onClose, onPostCreated }) {
   const [content, setContent] = useState('');
@@ -22,7 +21,6 @@ function CreatePostModal({ onClose, onPostCreated }) {
 
   const previewUrls = useRef(new Set());
 
-  // Clean up all preview URLs when the modal unmounts.
   useEffect(() => {
     const urls = previewUrls.current;
 
@@ -34,6 +32,8 @@ function CreatePostModal({ onClose, onPostCreated }) {
 
   function handleImageSelection(event) {
     const files = Array.from(event.target.files || []);
+
+    if (!files.length) return;
 
     if (selectedImages.length + files.length > MAX_IMAGES) {
       setError(`You can attach a maximum of ${MAX_IMAGES} images.`);
@@ -55,7 +55,6 @@ function CreatePostModal({ onClose, onPostCreated }) {
 
     setError('');
 
-    // Create preview URLs inside the event handler.
     const newPreviews = files.map((file) => {
       const url = URL.createObjectURL(file);
 
@@ -72,7 +71,6 @@ function CreatePostModal({ onClose, onPostCreated }) {
 
     setPreviews((previous) => [...previous, ...newPreviews]);
 
-    // Allow selecting the same file again.
     event.target.value = '';
   }
 
@@ -87,6 +85,8 @@ function CreatePostModal({ onClose, onPostCreated }) {
     setSelectedImages((previous) => previous.filter((_, i) => i !== index));
 
     setPreviews((previous) => previous.filter((_, i) => i !== index));
+
+    setError('');
   }
 
   async function handleSubmit(event) {
@@ -101,11 +101,11 @@ function CreatePostModal({ onClose, onPostCreated }) {
 
     if (loading) return;
 
+    let postId = createdPostId;
+
     try {
       setLoading(true);
       setError('');
-
-      let postId = createdPostId;
 
       // Step 1: Create the post only once.
       if (!postId) {
@@ -132,14 +132,11 @@ function CreatePostModal({ onClose, onPostCreated }) {
     } catch (err) {
       console.error('Unable to create post:', err);
 
-      setError(
-        getErrorMessage(
-          err,
-          createdPostId
-            ? 'Your post was created, but the images could not be uploaded. Please try again.'
-            : ERROR_MESSAGES.POST_CREATE_FAILED,
-        ),
-      );
+      const fallbackMessage = postId
+        ? 'Your post was created, but the images could not be uploaded. Please try again.'
+        : ERROR_MESSAGES.POST_CREATE_FAILED;
+
+      setError(getErrorMessage(err, fallbackMessage));
     } finally {
       setLoading(false);
     }

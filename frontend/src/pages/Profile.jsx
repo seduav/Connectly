@@ -73,7 +73,7 @@ function Profile() {
   }, [isOwnProfile, selectedUser?.id]);
 
   const currentPublicProfile =
-    publicProfile?.userId === selectedUser?.id ? publicProfile.data : null;
+    publicProfile && publicProfile.userId === selectedUser?.id ? publicProfile.data : null;
 
   const profileUser = isOwnProfile
     ? {

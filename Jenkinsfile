@@ -88,7 +88,7 @@ pipeline {
                 withCredentials([
                     string(credentialsId: 'connectly-db-username', variable: 'DB_USERNAME'),
                     string(credentialsId: 'connectly-db-password', variable: 'DB_PASSWORD'),
-                    string(credentialsId: 'connectly-jwt-secret', variable: 'JWT_SECRET')
+                    string(credentialsId: 'connectly-jwt-secret', variable: 'JWT_TEST_SECRET')
                 ]) {
                     dir('backend') {
                         bat 'gradlew.bat clean test'

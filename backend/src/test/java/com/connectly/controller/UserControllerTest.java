@@ -254,9 +254,10 @@ class UserControllerTest {
   }
 
   @Test
-  void getCurrentUser_shouldReturnNotFoundWhenUserDoesNotExist() throws Exception {
+  void getCurrentUser_shouldReturnUnauthorizedWhenUserDoesNotExist() throws Exception {
 
     User unknownUser = new User();
+
     unknownUser.setEmail("unknown@example.com");
     unknownUser.setRole(Role.OPERATOR);
     unknownUser.setEnabled(true);
@@ -265,8 +266,7 @@ class UserControllerTest {
 
     mockMvc
         .perform(get("/api/users/me").header("Authorization", "Bearer " + token))
-        .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
+        .andExpect(status().isUnauthorized());
   }
 
   // --------------------------------------------------

@@ -30,6 +30,10 @@ function Sidebar({ user, darkMode, setDarkMode, onCreatePost, onLogout, unreadCo
   ];
 
   async function handleLogout() {
+    const confirmed = window.confirm('Are you sure you want to log out?');
+
+    if (!confirmed) return;
+
     try {
       await onLogout();
     } catch (error) {

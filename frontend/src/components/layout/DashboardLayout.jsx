@@ -16,7 +16,7 @@ import usePosts from '../../hooks/usePosts';
 import useSuggestions from '../../hooks/useSuggestions';
 
 import { ROUTES } from '../../constants/routeConstants';
-import { CONFIRM_MESSAGES } from '../../constants/messages';
+import { CONFIRM_MESSAGES } from '../../constants/messageConstants.js';
 import { APP_CONFIG } from '../../constants/appConstants';
 
 function DashboardLayout() {

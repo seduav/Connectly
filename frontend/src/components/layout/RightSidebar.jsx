@@ -5,7 +5,7 @@ import Avatar from '../common/Avatar';
 
 import { ROUTES, getProfileRoute } from '../../constants/routeConstants';
 
-import { UI_MESSAGES } from '../../constants/messages';
+import { UI_MESSAGES } from '../../constants/messageConstants.js';
 import { APP_CONFIG } from '../../constants/appConstants';
 
 function RightSidebar({ user, suggestions = [] }) {
