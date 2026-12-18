@@ -35,25 +35,33 @@ class AdminControllerTest {
   @Autowired private JwtEncoder jwtEncoder;
 
   private Long userId;
+  private Long adminId;
+  private Long regularUserId;
 
   @BeforeEach
   void setUp() {
-    userId = createTestUser();
+
+    userId = createTestUser("adminTestUser", "admintest@example.com", Role.OPERATOR);
+
+    adminId = createTestUser("testAdmin", "admin@example.com", Role.ADMIN);
+
+    regularUserId = createTestUser("regularUser", "regular@example.com", Role.OPERATOR);
   }
 
-  private Long createTestUser() {
+  private Long createTestUser(String username, String email, Role role) {
 
     User user = new User();
-    user.setUsername("adminTestUser");
-    user.setEmail("admintest@example.com");
+
+    user.setUsername(username);
+    user.setEmail(email);
     user.setPassword("encodedPassword");
-    user.setRole(Role.OPERATOR);
+    user.setRole(role);
     user.setEnabled(true);
 
     return userRepository.saveAndFlush(user).getId();
   }
 
-  private String generateToken(Role role) {
+  private String generateToken(Role role, String email) {
 
     Instant now = Instant.now();
 
@@ -62,7 +70,7 @@ class AdminControllerTest {
             .issuer("https://connectly.example")
             .issuedAt(now)
             .expiresAt(now.plusSeconds(900))
-            .subject("admin@example.com")
+            .subject(email)
             .claim("role", role.name())
             .build();
 
@@ -72,11 +80,11 @@ class AdminControllerTest {
   }
 
   private String adminToken() {
-    return generateToken(Role.ADMIN);
+    return generateToken(Role.ADMIN, "admin@example.com");
   }
 
   private String userToken() {
-    return generateToken(Role.OPERATOR);
+    return generateToken(Role.OPERATOR, "regular@example.com");
   }
 
   @Test
@@ -104,10 +112,10 @@ class AdminControllerTest {
 
     String request =
         """
-                {
-                    "enabled": false
-                }
-                """;
+            {
+                "enabled": false
+            }
+            """;
 
     mockMvc
         .perform(
@@ -127,10 +135,10 @@ class AdminControllerTest {
 
     String request =
         """
-                {
-                    "role": "ADMIN"
-                }
-                """;
+            {
+                "role": "ADMIN"
+            }
+            """;
 
     mockMvc
         .perform(
@@ -183,10 +191,10 @@ class AdminControllerTest {
 
     String request =
         """
-                {
-                    "enabled": null
-                }
-                """;
+            {
+                "enabled": null
+            }
+            """;
 
     mockMvc
         .perform(
@@ -202,10 +210,10 @@ class AdminControllerTest {
 
     String request =
         """
-                {
-                    "role": null
-                }
-                """;
+            {
+                "role": null
+            }
+            """;
 
     mockMvc
         .perform(

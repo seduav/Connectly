@@ -2,7 +2,7 @@ import api from './api';
 
 import { STORAGE_KEYS } from '../constants/storageConstants';
 import { API_ENDPOINTS } from '../constants/apiConstants';
-import { ERROR_MESSAGES } from '../constants/messages';
+import { ERROR_MESSAGES } from '../constants/messageConstants.js';
 
 import { normalizeUser } from '../utils/userNormalizer';
 import { refreshAccessToken } from './api';

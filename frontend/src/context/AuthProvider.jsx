@@ -5,7 +5,7 @@ import { useBackend } from '../hooks/useBackend';
 import authService from '../services/authService';
 
 import { STORAGE_KEYS } from '../constants/storageConstants';
-import { ERROR_MESSAGES } from '../constants/messages';
+import { ERROR_MESSAGES } from '../constants/messageConstants.js';
 
 import { normalizeUser } from '../utils/userNormalizer';
 

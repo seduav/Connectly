@@ -55,8 +55,13 @@ function Messages() {
   }, [location.state?.conversation, selectConversation]);
 
   async function handleSelectConversation(conversation) {
-    await selectConversation(conversation);
-    setMobileChatOpen(true);
+    try {
+      await selectConversation(conversation);
+    } catch (error) {
+      console.error('Failed to select conversation:', error);
+    } finally {
+      setMobileChatOpen(true);
+    }
   }
 
   return (

@@ -6,7 +6,7 @@ import { useTheme } from '../hooks/useTheme';
 
 import { ROUTES } from '../constants/routeConstants';
 import { VALIDATION } from '../constants/validationConstants';
-import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '../constants/messages';
+import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '../constants/messageConstants.js';
 
 import './Auth.css';
 
